@@ -5,7 +5,7 @@
 #   .\install.ps1 --help          all options
 #
 # Without a copy of the app next to it (for example run with irm | iex), it downloads the
-# app into %USERPROFILE%\Qwen4-Mod first, with git if you have it and as a ZIP if not. Set QWEN4_MOD_DIR or QWEN4_MOD_REPO to change that.
+# app into %USERPROFILE%\Qwen4-Mod first, from the latest release. Set QWEN4_MOD_DIR or QWEN4_MOD_REPO to change that.
 $ErrorActionPreference = 'Stop'
 $Repo = if ($env:QWEN4_MOD_REPO) { $env:QWEN4_MOD_REPO } else { 'https://github.com/idark7/qwen4-mod.git' }
 $Dest = if ($env:QWEN4_MOD_DIR) { $env:QWEN4_MOD_DIR } else { Join-Path $HOME 'Qwen4-Mod' }
@@ -27,13 +27,12 @@ if ($PSScriptRoot -and (Test-Path (Join-Path $PSScriptRoot 'installer.py'))) {
     }
 } else {
     Write-Host "Downloading Qwen 4 Mod into $Dest..."
-    if (Get-Command git -ErrorAction SilentlyContinue) {
-        git clone --depth 1 --quiet $Repo $Dest
-        if ($LASTEXITCODE -ne 0) { Write-Host "Could not download from $Repo."; exit 1 }
-    } else {
-        $archive = ($Repo -replace '\.git$', '') + '/archive/refs/heads/main.zip'
-        $zip = Join-Path ([IO.Path]::GetTempPath()) 'qwen4-mod.zip'
-        $unpacked = Join-Path ([IO.Path]::GetTempPath()) 'qwen4-mod-unpacked'
+    # The latest release first (each download is counted on the release page), then the main branch.
+    $base = $Repo -replace '\.git$', ''
+    $zip = Join-Path ([IO.Path]::GetTempPath()) 'qwen4-mod.zip'
+    $unpacked = Join-Path ([IO.Path]::GetTempPath()) 'qwen4-mod-unpacked'
+    $done = $false
+    foreach ($archive in @("$base/releases/latest/download/qwen4-mod.zip", "$base/archive/refs/heads/main.zip")) {
         try {
             Invoke-WebRequest -UseBasicParsing -Uri $archive -OutFile $zip
             if (Test-Path $unpacked) { Remove-Item -Recurse -Force $unpacked }
@@ -41,13 +40,18 @@ if ($PSScriptRoot -and (Test-Path (Join-Path $PSScriptRoot 'installer.py'))) {
             $inner = Get-ChildItem $unpacked -Directory | Select-Object -First 1
             New-Item -ItemType Directory -Force -Path $Dest | Out-Null
             Get-ChildItem $inner.FullName -Force | Move-Item -Destination $Dest
+            $done = $true
+            break
         } catch {
-            Write-Host "Could not download $archive : $_"
-            exit 1
+            continue
         } finally {
             Remove-Item -Force $zip -ErrorAction SilentlyContinue
             Remove-Item -Recurse -Force $unpacked -ErrorAction SilentlyContinue
         }
+    }
+    if (-not $done -or -not (Test-Path (Join-Path $Dest 'installer.py'))) {
+        Write-Host "Could not download Qwen 4 Mod from $base."
+        exit 1
     }
     $App = $Dest
 }

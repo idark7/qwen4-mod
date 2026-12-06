@@ -2,13 +2,16 @@
 
 # Qwen 4 Mod
 
-**Run Qwen4 your way. You control the model, the GPU, the context and your data. One click, any GPU, plugged into your coding agents.**
+### Your Qwen4. Your GPU. Your rules.
+
+One command runs Qwen4 your way: you control the model, the GPU, the context and your data.<br>It auto-detects your hardware and plugs into Claude Code, Codex and every coding agent. Free, private, open source.
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-6ff0c2.svg)](LICENSE)
 [![Tests](https://github.com/idark7/qwen4-mod/actions/workflows/checks.yml/badge.svg)](https://github.com/idark7/qwen4-mod/actions/workflows/checks.yml)
 ![Platforms](https://img.shields.io/badge/macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-supported-0b1214)
 ![GPUs](https://img.shields.io/badge/Metal%20%C2%B7%20CUDA%20%C2%B7%20ROCm%20%C2%B7%20Vulkan-auto--detected-0b1214)
-[![GitHub stars](https://img.shields.io/github/stars/idark7/qwen4-mod?style=social)](https://github.com/idark7/qwen4-mod/stargazers)
+[![Downloads](https://img.shields.io/github/downloads/idark7/qwen4-mod/total?label=downloads&color=6ff0c2)](https://github.com/idark7/qwen4-mod/releases)
+[![GitHub stars](https://img.shields.io/github/stars/idark7/qwen4-mod?style=social&label=Star)](https://github.com/idark7/qwen4-mod/stargazers)
 
 [Website](https://sudipta.uk/qwen4-mod/) · [Install](#one-click-install) · [Coding agents](#connect-your-coding-agents) · [Troubleshooting](#troubleshooting)
 

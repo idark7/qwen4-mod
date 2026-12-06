@@ -6,7 +6,7 @@
 #   ./install.sh --help          all options
 #
 # Without a copy of the app next to it (for example piped from curl), it downloads the app
-# into ~/Qwen4-Mod first, with git if you have it and as an archive if not. Set QWEN4_MOD_DIR or QWEN4_MOD_REPO to change where from or to.
+# into ~/Qwen4-Mod first, from the latest release. Set QWEN4_MOD_DIR or QWEN4_MOD_REPO to change where from or to.
 set -eu
 
 REPO="${QWEN4_MOD_REPO:-https://github.com/idark7/qwen4-mod.git}"
@@ -38,19 +38,20 @@ if [ -z "$APP" ] || [ ! -f "$APP/installer.py" ]; then
     fi
   else
     say "Downloading Qwen 4 Mod into $DEST…"
-    if command -v git >/dev/null 2>&1; then
-      git clone --depth 1 --quiet "$REPO" "$DEST" || fail "Could not download from $REPO."
-    else
-      ARCHIVE="${REPO%.git}/archive/refs/heads/main.tar.gz"
-      mkdir -p "$DEST"
+    # The latest release first (each download is counted on the release page), then the main branch.
+    BASE="${REPO%.git}"
+    mkdir -p "$DEST"
+    fetched=
+    for ARCHIVE in "$BASE/releases/latest/download/qwen4-mod.tar.gz" "$BASE/archive/refs/heads/main.tar.gz"; do
       if command -v curl >/dev/null 2>&1; then
-        curl -fsSL "$ARCHIVE" | tar -xz -C "$DEST" --strip-components 1 || fail "Could not download $ARCHIVE."
+        curl -fsSL "$ARCHIVE" | tar -xz -C "$DEST" --strip-components 1 2>/dev/null && fetched=1 && break
       elif command -v wget >/dev/null 2>&1; then
-        wget -qO- "$ARCHIVE" | tar -xz -C "$DEST" --strip-components 1 || fail "Could not download $ARCHIVE."
+        wget -qO- "$ARCHIVE" | tar -xz -C "$DEST" --strip-components 1 2>/dev/null && fetched=1 && break
       else
         fail "curl or wget is needed to download Qwen 4 Mod."
       fi
-    fi
+    done
+    [ -n "$fetched" ] && [ -f "$DEST/installer.py" ] || fail "Could not download Qwen 4 Mod from $BASE."
     APP="$DEST"
   fi
 fi
