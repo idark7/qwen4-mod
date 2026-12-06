@@ -466,6 +466,8 @@ def sync_agent_configs(context_tokens):
     set_status(agentSync={
         'at': time.strftime('%H:%M:%S'), 'contextTokens': context_tokens,
         'updated': [report['name'] for report in reports if report['changed']],
+        'notSetUp': [report['name'] for report in reports
+                     if not report['errors'] and (not report['files'] or report['files'][0]['status'] == 'add')],
         'errors': [f"{report['name']}: {message}" for report in reports for message in report['errors']],
     })
 

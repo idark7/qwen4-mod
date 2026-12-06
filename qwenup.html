@@ -207,6 +207,16 @@
   #connect .agent-connection { margin:0; }
   .agent-api-fields, .port-settings { display:grid; align-content:start; gap:8px; min-width:0; }
   .agent-sync { grid-column:1/-1; }
+  .agent-launch { grid-column:1/-1; border-top:1px solid var(--line); padding-top:10px; display:grid; gap:6px; }
+  .agent-launch h3 { margin:0; font-size:14px; }
+  .launch-row { display:grid; grid-template-columns:110px minmax(0,1fr) auto; align-items:center; gap:6px 10px; padding:6px 0; }
+  .launch-row + .launch-row { border-top:1px solid var(--line); }
+  .launch-row b { font-size:13px; }
+  .launch-row code { padding:6px 8px; background:#0e1722; border:1px solid var(--line); border-radius:7px; font-size:12px; overflow-wrap:anywhere; user-select:all; }
+  .launch-row .muted { font-size:12px; }
+  .launch-row .file-actions { justify-content:flex-end; }
+  .launch-row button { padding:6px 10px; font-size:13px; }
+  @media (max-width:700px) { .launch-row { grid-template-columns:minmax(0,1fr) auto; } .launch-row code, .launch-row > .muted { grid-column:1/-1; grid-row:2; } }
   .agent-api-fields textarea { min-height:124px; }
   @media (min-width:1100px) {
     .agent-connection { grid-template-columns:minmax(210px, .7fr) minmax(0, 1.3fr); gap:14px 22px; }
@@ -682,6 +692,12 @@
             <button type="button" id="copyModelId">Copy model ID</button>
           </div>
           </div>
+          <div class="agent-launch" id="agentLaunch">
+            <h3>Launch an agent</h3>
+            <p class="muted small">Load a model, then paste the command into a Terminal in your project folder. Each agent uses its own QwenUp profile, so your normal settings stay as they are.</p>
+            <div id="agentLaunchList"><p class="muted small">Checking your agents…</p></div>
+            <p class="small" id="agentLaunchMessage" role="status"></p>
+          </div>
           <label class="toggle"><input type="checkbox" id="syncAgentsToggle"><span>Keep agents in sync: update their saved QwenUp settings to the new context and port every time a model loads</span></label>
           <p class="muted small" id="agentAutoSync" role="status"></p>
           <details class="agent-sync" id="longTasks">
@@ -993,8 +1009,9 @@ function render() {
   $('agentAutoSync').textContent = draft.syncAgents === false
     ? 'Automatic updates are off. After loading a model with a new context, use Update existing configurations below.'
     : !sync ? 'Agents you have added are updated after the next model load. New agents are never added automatically.'
-    : [`${sync.at}: ${sync.updated.length ? 'updated ' + sync.updated.join(', ') : 'all agents were already up to date'} for a ${contextLabel(sync.contextTokens)}-token context.`,
+    : [`${sync.at}: ${sync.updated.length ? 'updated ' + sync.updated.join(', ') : 'every agent you set up was already up to date'} for a ${contextLabel(sync.contextTokens)}-token context.`,
        sync.updated.length ? 'Restart any agent that is open.' : '',
+       sync.notSetUp?.length ? `Not set up yet: ${sync.notSetUp.join(', ')}. Use Set up under Launch an agent.` : '',
        sync.errors.length ? 'Needs review: ' + sync.errors.join('; ') : ''].filter(Boolean).join(' ');
   $('guardPercent').textContent = state.guardFreePercent;
   setNote($('guardNote'), draft.memoryGuard ? 'ok' : 'warn', draft.memoryGuard
@@ -1079,7 +1096,7 @@ async function refresh() {
     render();
     drawTrend();
     // Loading a model with another context changes what agents should be told: check their configurations again.
-    if ($('agentSync').open && profileReport && !profilesBusy &&
+    if (profileReport && !profilesBusy &&
         profileReport.contextTokens !== state.connection.agentContextTokens) refreshAgentProfiles();
     $('openSetup').disabled = false;
     if (!setupPrompted && !state.settings.onboardingComplete) openSetupGuide();
@@ -1990,7 +2007,7 @@ function renderPortSetting() {
   if (changed) {
     $('apiPort').value = port;
     lastPort = port;
-    if ($('agentSync').open && !portSaving) refreshAgentProfiles();
+    if (!portSaving) refreshAgentProfiles();
   }
   const running = state.server.running || state.server.phase === 'starting';
   $('apiPort').disabled = running || portSaving;
@@ -2091,22 +2108,71 @@ function showAgentProfiles(report) {
   });
   $('agentProfiles').replaceChildren(...rows);
   renderAgentProfiles();
+  renderAgentLaunch();
 }
 
-async function refreshAgentProfiles(action) {
+function renderAgentLaunch() {
+  if (!profileReport) return;
+  const rows = profileReport.agents.map((agent) => {
+    const row = document.createElement('div');
+    row.className = 'launch-row';
+    const name = document.createElement('b');
+    name.textContent = agent.name;
+    const actions = document.createElement('div');
+    actions.className = 'file-actions';
+    const first = agent.files[0]?.status;
+    const button = (text, onclick, primary) => {
+      const element = document.createElement('button');
+      element.type = 'button';
+      element.textContent = text;
+      element.disabled = profilesBusy;
+      if (primary) element.className = 'primary';
+      element.onclick = onclick;
+      return element;
+    };
+    let detail;
+    if (agent.errors.length) {
+      detail = document.createElement('span');
+      detail.className = 'muted';
+      detail.textContent = 'Needs review: open Manage coding-agent configurations below.';
+    } else if (first === 'add' || !first) {
+      detail = document.createElement('span');
+      detail.className = 'muted';
+      detail.textContent = 'Not set up yet. Set up adds its QwenUp profile, then shows the command.';
+      actions.append(button('Set up', () => refreshAgentProfiles('add', [agent.id]), true));
+    } else {
+      detail = document.createElement('code');
+      detail.textContent = agent.command;
+      if (agent.files.some((file) => file.status === 'update')) {
+        actions.append(button('Update', () => refreshAgentProfiles('update', [agent.id])));
+      }
+      actions.append(button('Copy command', () => copyClientValue(agent.command, agent.name + ' command'), true));
+    }
+    row.append(name, detail, actions);
+    return row;
+  });
+  $('agentLaunchList').replaceChildren(...rows);
+}
+
+async function refreshAgentProfiles(action, onlyAgents) {
   if (!state || profilesBusy) return;
   const message = $('agentSyncMessage');
   profilesBusy = true;
   let loaded = false;
+  $('agentLaunchMessage').textContent = '';
   renderAgentProfiles();
   message.textContent = action ? 'Saving selected configurations…' : 'Checking local configuration files…';
   try {
     let report;
     if (action) {
-      const agents = profileReport.agents.filter((agent) => !uncheckedAgents.has(agent.id)).map((agent) => agent.id);
+      const agents = onlyAgents || profileReport.agents.filter((agent) => !uncheckedAgents.has(agent.id)).map((agent) => agent.id);
+      const names = profileReport.agents.filter((agent) => agents.includes(agent.id)).map((agent) => agent.name).join(', ');
       const port = profileReport.port;
       const contextTokens = profileReport.contextTokens;
-      if (!confirm(`${action === 'add' ? 'Add missing' : 'Update existing'} QwenUp configurations for the selected agents at port ${port}?`)) {
+      const question = onlyAgents
+        ? `${action === 'add' ? 'Set up' : 'Update'} the QwenUp profile for ${names} at port ${port}? Your normal ${names} settings are not changed, and any file replaced gets a backup.`
+        : `${action === 'add' ? 'Add missing' : 'Update existing'} QwenUp configurations for the selected agents at port ${port}?`;
+      if (!confirm(question)) {
         message.textContent = '';
         return;
       }
@@ -2127,11 +2193,18 @@ async function refreshAgentProfiles(action) {
         ? 'Update the selected agents so they compact their history before the context fills.' : '',
       errors ? 'Review the flagged profiles below.' : '',
     ].filter(Boolean).join(' ');
+    if (onlyAgents) {
+      const agent = report.agents.find((item) => item.id === onlyAgents[0]);
+      $('agentLaunchMessage').textContent = agent?.errors.length ? `${agent.name} needs review: ${agent.errors.join('; ')}`
+        : agent?.changed ? `${agent.name} is set up. Copy its command, then run it in a Terminal.` : `${agent?.name || 'The agent'} was already set up.`;
+    }
   } catch (error) {
     message.textContent = error.message;
+    if (onlyAgents) $('agentLaunchMessage').textContent = error.message;
   } finally {
     profilesBusy = false;
     renderAgentProfiles();
+    renderAgentLaunch();
     if (loaded && (profileReport.port !== state.connection.port ||
         profileReport.contextTokens !== state.connection.agentContextTokens)) refreshAgentProfiles();
   }
@@ -2225,6 +2298,7 @@ refresh().then(() => {
   showRepositoryChoice(catalogRepo);
   $('browseRepository').disabled = false;
   loadModels();
+  refreshAgentProfiles();
 });
 let runtimeChecking = false;
 const fileSize = (bytes) => bytes >= 1024 ** 3 ? gb(bytes / 1024 ** 3) : `${Math.max(1, Math.round(bytes / 1024 ** 2))} MB`;

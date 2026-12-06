@@ -288,10 +288,10 @@ The low-memory profile uses a 64k context, 40 CPU expert layers, vision off and 
 ### The fast way: let the dashboard set them up
 
 1. Load a model.
-2. Open **Coding agents → Manage coding-agent configurations**.
-3. Select your agents: **Codex, Claude Code, OMP, Hermes, Pi, OpenCode**.
-4. Click **Add missing configurations**, the first time, or **Update existing configurations**.
-5. Copy each agent's **launch command** and run it. Restart any agent that is already open.
+2. Under **Coding agents → Launch an agent**, click **Set up** next to each agent you use: **Codex, Claude Code, OMP, Hermes, Pi, OpenCode**.
+3. Click **Copy command** and run it in a Terminal in your project folder. Restart any agent that is already open.
+
+To set up or update several agents at once, use **Manage coding-agent configurations**.
 
 Your normal agent setup is not touched. Codex and Hermes get a separate `qwen4-mod` profile. Claude Code gets its own settings file, managed by the app. OMP, Pi and OpenCode get a `qwen4-gguf` provider. Each changed file gets a backup next to it.
 
@@ -460,7 +460,7 @@ Open **Hugging Face** in the dashboard. Every Qwen4 GGUF is rated against your R
 <details>
 <summary><b>How do I use a local Qwen4 model with Claude Code, Codex or OpenCode?</b></summary>
 
-Pick your agents during setup, or open **Coding agents → Manage coding-agent configurations** and click **Add missing configurations**. QwenUp writes a separate profile for each agent, pointing at the local OpenAI- and Anthropic-compatible API, and keeps its context limit in sync with the loaded model. Your normal agent settings are not changed. See [Connect your coding agents](#connect-your-coding-agents).
+Pick your agents during setup, or click **Set up** next to an agent under **Coding agents → Launch an agent**, then **Copy command**. QwenUp writes a separate profile for each agent, pointing at the local OpenAI- and Anthropic-compatible API, and keeps its context limit in sync with the loaded model. Your normal agent settings are not changed. See [Connect your coding agents](#connect-your-coding-agents).
 </details>
 
 <details>
