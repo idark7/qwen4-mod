@@ -1,0 +1,37 @@
+name: Hardware report
+description: Tell us how Qwen 4 Mod runs on your computer, good or bad.
+title: "[Hardware] "
+labels: [hardware]
+body:
+  - type: textarea
+    id: dryrun
+    attributes:
+      label: Installer dry run
+      description: "Paste the output of `./install.sh --dry-run` (on Windows, `.\\install.ps1 --dry-run`)."
+      render: text
+    validations:
+      required: true
+  - type: dropdown
+    id: result
+    attributes:
+      label: Did it work?
+      options:
+        - Yes, everything worked
+        - It installed but the GPU was not used
+        - It did not install
+        - It installed but the model would not load
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: Model and quantization you loaded
+      placeholder: Qwen4-35B-A3B Q4_K_M
+  - type: input
+    id: speed
+    attributes:
+      label: Speed from Run benchmark (tokens per second), if you ran it
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else

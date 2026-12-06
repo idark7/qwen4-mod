@@ -1,0 +1,2221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Qwen 4 Mod</title>
+<meta name="description" content="Find, download, tune, and run local Qwen 4 models from one dashboard. Chat or connect your coding agents.">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif; }
+  main { max-width: 920px; margin: 0 auto; padding: 28px 20px 60px; }
+  header { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 18px; }
+  h1 { font-size: 22px; margin: 0; letter-spacing: -0.01em; }
+  h2 { font-size: 15px; margin: 0 0 12px; }
+  .pill { padding: 3px 10px; border-radius: 99px; font-size: 12px; font-weight: 600; background: var(--line); color: var(--muted); }
+  .pill.ready { background: var(--green-bg); color: var(--green); }
+  .pill.starting, .pill.loading { background: var(--amber-bg); color: var(--amber); }
+  .pill.error { background: var(--red-bg); color: var(--red); }
+  .spacer { flex: 1; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; margin-bottom: 14px; }
+  .muted { color: var(--muted); }
+  .small { font-size: 12px; }
+  button { font: inherit; font-weight: 600; border-radius: 9px; padding: 8px 14px; border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; }
+  button:hover:not(:disabled) { border-color: var(--muted); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.primary:hover:not(:disabled) { filter: brightness(1.08); }
+  button:disabled { opacity: 0.45; cursor: default; }
+  .presets { display: flex; gap: 8px; flex-wrap: wrap; }
+  .preset { font-weight: 500; }
+  .preset.chosen { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--card)); }
+  .badge { font-size: 10.5px; font-weight: 700; margin-left: 6px; color: var(--green); }
+  .setting { padding: 14px 0; border-top: 1px solid var(--line); }
+  .setting:first-of-type { border-top: 0; padding-top: 4px; }
+  .setting-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  .setting-value { font-weight: 700; font-variant-numeric: tabular-nums; }
+  input[type=range] { width: 100%; margin: 10px 0 2px; accent-color: var(--accent); cursor: pointer; }
+  .scale { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
+  .note { margin-top: 8px; padding: 8px 11px; border-radius: 9px; font-size: 13px; }
+  .note.ok { background: var(--green-bg); }
+  .note.warn { background: var(--amber-bg); }
+  .note.bad { background: var(--red-bg); }
+  .note b { font-weight: 650; }
+  label.toggle { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+  label.toggle input { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; }
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  @media (max-width: 640px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+  .stat { background: var(--bg); border-radius: 10px; padding: 10px 12px; }
+  .stat b { display: block; font-size: 18px; font-variant-numeric: tabular-nums; }
+  .verdict { font-size: 16px; font-weight: 700; margin-bottom: 6px; }
+  code { font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; word-break: break-all; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  ul { margin: 6px 0 0; padding-left: 18px; }
+
+  :root {
+    color-scheme: dark;
+    --bg:#0c1018; --card:#141b25; --ink:#eff5fb; --muted:#a1afbf; --line:#293546;
+    --green:#5df4aa; --green-bg:#132b24; --amber:#ffcf7a; --amber-bg:#302819;
+    --red:#ff909e; --red-bg:#351e2a; --accent:#68f7ba; --qwen:#6bf6b4; --other:#7585b2; --reserve:#ffcc79;
+  }
+  html { scroll-behavior:smooth; }
+  body { background:radial-gradient(ellipse at 64% 0%, #152335 0%, transparent 50%), var(--bg); min-height:100vh; }
+  main { margin:0 0 0 202px; max-width:1650px; padding:26px clamp(16px, 3vw, 42px) 42px; }
+  h1 { font-size:clamp(25px, 3vw, 36px); letter-spacing:-.045em; }
+  h2 { font-size:18px; letter-spacing:-.02em; }
+  h3 { font-size:13px; margin:14px 0 8px; }
+  a { color:var(--accent); text-decoration:none; }
+  a:hover { text-decoration:underline; }
+  :focus-visible { outline:2px solid var(--accent); outline-offset:4px; }
+  .rail { position:fixed; inset:0 auto 0 0; width:202px; padding:27px 15px; background:#101620; border-right:1px solid var(--line); }
+  .brand { display:flex; align-items:center; gap:11px; font-size:17px; font-weight:800; letter-spacing:-.025em; margin:0 8px 32px; }
+  .mark { display:grid; place-items:center; width:36px; height:36px; border-radius:11px; background:#17342d; border:1px solid #326754; color:var(--accent); box-shadow:0 0 22px #44efac22; }
+  nav a { display:block; padding:10px 12px; margin:5px 0; border-radius:9px; color:var(--muted); }
+  nav a:hover, nav a[aria-current] { color:var(--accent); background:#18342e; text-decoration:none; }
+  .rail-end { position:absolute; bottom:24px; left:24px; color:var(--muted); font-size:12px; }
+  .card { background:linear-gradient(142deg, #1a2532aa, transparent 52%), var(--card); box-shadow:0 12px 32px #05081060, inset 0 1px #fff08; }
+  .eyeline { color:#99adc4; font:600 11px ui-monospace,monospace; letter-spacing:.09em; text-transform:uppercase; }
+  #trend { width:100%; height:58px; display:block; }
+  .live-title { display:flex; align-items:center; justify-content:space-between; gap:6px; }
+  .workspace { display:grid; align-items:start; gap:14px; margin-bottom:14px; }
+  .workspace > .card { min-width:0; margin-bottom:0; }
+  @media (min-width:1240px) { .workspace { grid-template-columns:minmax(0,.85fr) minmax(0,1.55fr); } }
+  .model-box { padding:19px; border:1px solid #526396; border-radius:12px; background:radial-gradient(ellipse at 10% 10%, #55479c55, transparent 70%), #111824; }
+  .model-id { display:flex; gap:13px; align-items:center; margin-bottom:14px; }
+  .model-id strong { display:block; font-size:clamp(17px,2vw,24px); }
+  .model-mark { display:grid; place-items:center; flex:0 0 46px; height:46px; border-radius:12px; font-size:25px; background:linear-gradient(135deg,#8b77ed,#493780); box-shadow:0 0 25px #8b77ed55; }
+  button, .button, input[type=search] { transition:background .18s,border-color .18s,box-shadow .18s,transform .18s; }
+  button:hover:not(:disabled), .button:hover { box-shadow:0 0 18px #68f7ba20; transform:translateY(-1px); }
+  button.primary, .button.primary { color:#081711; background:linear-gradient(125deg,#8affca,#46e9a2); border-color:#77fccc; box-shadow:0 0 24px #5df4aa28; }
+  .button { display:inline-block; border:1px solid var(--line); border-radius:9px; padding:8px 14px; font-weight:650; }
+  .button:hover { text-decoration:none; }
+  .button[aria-disabled="true"] { opacity:.48; cursor:default; box-shadow:none; transform:none; }
+  #local .actions > * { padding:7px 11px; font-size:13px; }
+  .launcher { display:grid; grid-template-columns:repeat(auto-fit,minmax(108px,1fr)); gap:8px; }
+  .launcher > * { text-align:center; }
+  .agent-connection { display:grid; gap:10px; margin:10px 0; padding:13px; border:1px solid var(--line); border-radius:10px; background:#111b28; }
+  .agent-connection label { display:grid; gap:4px; font-weight:650; }
+  .agent-connection select, .agent-connection textarea { padding:8px; border:1px solid var(--line); border-radius:7px; color:var(--ink); background:#0e1722; font:inherit; }
+  .agent-connection select { width:min(100%, 330px); }
+  .agent-connection textarea { width:100%; min-height:145px; resize:vertical; font:12px/1.5 ui-monospace,monospace; }
+  .agent-connection p { margin:0; }
+  .api-port-form { display:flex; align-items:end; flex-wrap:wrap; gap:8px; }
+  .api-port-form input { width:135px; }
+  .port-notice { padding:9px 11px; color:#fbd691; background:#352819; border-radius:8px; }
+  .agent-sync { border-top:1px solid var(--line); padding-top:10px; }
+  .agent-sync > :not(summary) { margin-top:9px; }
+  .agent-sync legend { padding:0 5px; }
+  .agent-sync fieldset { min-width:0; border:1px solid var(--line); border-radius:8px; padding:6px 10px; }
+  .sync-agent { padding:8px 0; display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:start; gap:4px 8px; }
+  .sync-agent + .sync-agent { border-top:1px solid var(--line); }
+  .sync-agent label { display:flex; align-items:center; gap:7px; }
+  .sync-agent input { width:auto; }
+  .sync-agent .sync-paths, .sync-agent .sync-command { grid-column:1/-1; min-width:0; overflow-wrap:anywhere; }
+  .sync-agent .sync-command { display:flex; flex-wrap:wrap; align-items:center; gap:7px; }
+  .sync-agent .sync-command code { overflow-wrap:anywhere; }
+  .sync-agent .small.changed { color:var(--accent); }
+  .client-cli { margin:10px 0 16px; }
+  .client-cli summary { font-weight:650; cursor:pointer; }
+  .cli-command { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:5px 10px; margin-top:9px; }
+  .cli-command strong { grid-column:1/-1; font-size:12px; }
+  .cli-command code { padding:7px 9px; background:#0e1722; border:1px solid var(--line); border-radius:7px; user-select:all; }
+  .cli-command button { align-self:start; padding:6px 9px; }
+  .setting-value { color:var(--accent); font:700 15px ui-monospace,monospace; }
+  input[type=range] {
+    appearance:none; display:block; height:12px; margin:14px 0 10px; border-radius:9px;
+    background:linear-gradient(90deg, #34c58c 0%, #8affd4 var(--fill,0%), #263447 var(--fill,0%));
+    box-shadow:inset 0 1px 4px #06110e99;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    appearance:none; width:21px; height:21px; border-radius:50%; background:#d5ffec; border:3px solid #58eeb0;
+    box-shadow:0 0 0 4px #61efb12a,0 0 17px #61efb1a0;
+  }
+  input[type=range]::-moz-range-thumb { width:17px; height:17px; border-radius:50%; background:#d5ffec; border:3px solid #58eeb0; box-shadow:0 0 17px #61efb1a0; }
+  .setting .note { font-size:12px; }
+  .status-dot::before { content:''; display:inline-block; width:7px; height:7px; margin-right:7px; border-radius:50%; background:currentColor; box-shadow:0 0 9px currentColor; }
+  .fit-row { display:grid; grid-template-columns:minmax(0,1fr) minmax(135px,auto) auto; gap:12px; align-items:center; border-top:1px solid var(--line); padding:12px 0; }
+  .fit-row strong, .fit-row small { display:block; overflow-wrap:anywhere; }
+  .fit-row small { color:var(--muted); }
+  .search { display:flex; gap:8px; min-width: min(100%, 320px); }
+  input[type=search] { min-width:0; flex:1; padding:8px 10px; border:1px solid var(--line); border-radius:8px; font:inherit; background:#101720; }
+  .section-header { display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:8px; }
+  @media(max-width:860px) { main { margin-left:0; padding-top:15px; } .rail { position:static; width:auto; display:flex; flex-wrap:wrap; align-items:center; gap:5px 16px; padding:12px; border-right:0; border-bottom:1px solid var(--line); } .brand { margin:0; } nav { display:flex; flex-wrap:wrap; } .rail-end { display:none; } }
+  @media(max-width:620px) { .setting-head { flex-wrap:wrap; gap:3px; } .setting-value { font-size:13px; } .workspace { grid-template-columns:1fr; } .fit-row { grid-template-columns:1fr auto; } .fit-row .fit { grid-row:2; } .launcher { grid-template-columns:1fr; } .card { padding:14px; } }
+
+  body { background:radial-gradient(ellipse at 22% 0%, #17352f88, transparent 46%), radial-gradient(ellipse at 92% 18%, #24214688, transparent 44%), var(--bg); }
+  main > header.dashboard-header {
+    display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:10px 14px;
+    padding:12px 16px 14px; border:1px solid #304152; border-radius:14px;
+    background:linear-gradient(115deg,#17262c,#111925 66%); box-shadow:0 14px 38px #050a1266;
+  }
+  .toolbar-meta, .toolbar-actions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .toolbar-meta { gap:6px; }
+  .toolbar-actions { justify-content:flex-end; }
+  #statusMessage { grid-column:1/-1; }
+  #statusMessage:empty { display:none; }
+  #startButton { min-width:116px; position:relative; overflow:hidden; }
+  #startButton:not(:disabled)::after {
+    content:""; position:absolute; inset:0; pointer-events:none;
+    background:linear-gradient(110deg, transparent 25%, #fff8 48%, transparent 70%);
+    transform:translateX(-110%); animation:sweep 4s 1s infinite;
+  }
+  .endpoint { padding:4px 8px; font:500 11px ui-monospace,monospace; }
+  .hardware { position:relative; overflow:hidden; }
+  .hardware::before {
+    content:""; position:absolute; inset:0; pointer-events:none;
+    background:linear-gradient(90deg, transparent, #72ffbd24, transparent);
+    height:1px; animation:scan 7s ease-in-out infinite alternate;
+  }
+  .chip-wrap { display:flex; align-items:center; gap:13px; }
+  .chip-emblem {
+    flex:none; display:grid; place-items:center; width:56px; height:56px; border-radius:14px;
+    border:1px solid #72ffbd99; background:radial-gradient(circle at top, #2e786977, #161d2c 75%);
+    font:700 20px ui-monospace,monospace; color:#a0ffdb;
+    box-shadow:0 0 24px #56e8ae32, inset 0 0 18px #56e8ae22;
+    animation:chip-glow 4s ease-in-out infinite alternate;
+  }
+  .hardware h2 { margin:3px 0; font-size:clamp(17px, 1.65vw, 22px); line-height:1.15; }
+  .status-dot.ready::before { animation:status-pulse 2.6s ease-out infinite; }
+  .status-dot.starting::before, .status-dot.loading::before { animation:status-pulse 1.2s ease-out infinite; }
+  .card { animation:arrive 470ms cubic-bezier(.2,.7,.2,1) both; }
+  .workspace .card { animation-delay:80ms; }
+  #discover { animation-delay:180ms; }
+  .setting { transition:background .2s; }
+  .setting:focus-within { background:#6eebb509; }
+  .setting-value { padding:3px 6px; border-radius:5px; background:#61efb115; }
+  .config-tools { display:flex; align-items:center; gap:8px; margin:14px 0; }
+  #configState { color:var(--amber); }
+  section[id] { scroll-margin-top:14px; }
+  .toolbar-title { display:flex; flex-wrap:wrap; align-items:center; gap:3px 12px; min-width:0; }
+  .toolbar-title h1 { font-size:clamp(24px, 2.45vw, 32px); line-height:1.15; }
+  .product-claim { order:1; flex-basis:100%; margin:0; color:var(--muted); font-size:13px; }
+  .toolbar-actions { gap:7px; }
+  .model-shortcuts { display:flex; flex-wrap:wrap; gap:6px 14px; list-style:none; padding:0; margin:12px 0 0; font-size:12px; font-weight:600; }
+  #local .model-picker { grid-template-columns:minmax(0,1fr); gap:4px; margin-bottom:10px; }
+  #local .model-box { padding:12px; background:linear-gradient(115deg,#23243b,#131c29 85%); }
+  #local .model-id { gap:10px; margin:0; align-items:flex-start; }
+  #local .model-mark { flex-basis:34px; height:34px; border-radius:9px; font-size:19px; }
+  #selectedModelName { font-size:clamp(17px, 1.55vw, 22px); overflow-wrap:anywhere; line-height:1.2; }
+  .model-id > div { min-width:0; }
+  .model-facts { display:flex; align-items:center; flex-wrap:wrap; gap:4px 9px; margin-top:5px; font-size:12px; }
+  .model-facts > span { overflow-wrap:anywhere; }
+  .model-footer { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:10px; }
+  .model-footer[hidden], .model-footer [hidden] { display:none; }
+  .model-hint { margin:8px 0 0; color:var(--muted); font-size:12px; }
+  .benchmark-results { padding-top:9px; margin-top:10px; border-top:1px solid var(--line); }
+  .benchmark-results summary { cursor:pointer; font-weight:650; }
+  .benchmark-results[open] summary { margin-bottom:9px; }
+  #connect .agent-connection { margin:0; }
+  .agent-api-fields, .port-settings { display:grid; align-content:start; gap:8px; min-width:0; }
+  .agent-sync { grid-column:1/-1; }
+  .agent-api-fields textarea { min-height:124px; }
+  @media (min-width:1100px) {
+    .agent-connection { grid-template-columns:minmax(210px, .7fr) minmax(0, 1.3fr); gap:14px 22px; }
+    .port-settings { border-right:1px solid var(--line); padding-right:18px; }
+  }
+  @media (max-width:860px) {
+    .rail { display:block; padding:10px 0 0; }
+    .brand { margin:0 14px 3px; }
+    .brand .mark { width:29px; height:29px; }
+    .rail nav { flex-wrap:nowrap; overflow:auto; gap:4px; padding:3px 11px 6px; scrollbar-width:thin; }
+    .rail nav a { flex:none; white-space:nowrap; padding:7px 10px; margin:0; }
+  }
+  @media (max-width:620px) {
+    main > header.dashboard-header { grid-template-columns:1fr; }
+    .toolbar-actions { justify-content:flex-start; }
+    .toolbar-title .product-claim { order:0; }
+    .toolbar-meta { gap:6px; }
+    .inventory-row > div, .fit-row > div { min-width:0; overflow-wrap:anywhere; }
+  }
+  @keyframes arrive { from { opacity:0; transform:translateY(9px); } to { opacity:1; transform:translateY(0); } }
+  @keyframes status-pulse { from { box-shadow:0 0 0 0 currentColor; } 70%,to { box-shadow:0 0 0 7px transparent; } }
+  @keyframes chip-glow { to { box-shadow:0 0 28px #56e8ae61, inset 0 0 20px #56e8ae34; } }
+  @keyframes sweep { 0%,55% { transform:translateX(-110%); } 87%,100% { transform:translateX(110%); } }
+  @keyframes scan { from { transform:translateX(-45%); } to { transform:translateX(45%); } }
+  @media(max-width:620px) {
+    main > header.dashboard-header { padding:10px; gap:9px 8px; }
+    main > header h1 { font-size:20px; }
+    .toolbar-actions button { padding:7px 9px; font-size:12px; }
+    #startButton { min-width:0; }
+    .chip-emblem { width:44px; height:44px; }
+  }
+  .machine-specs { display:flex; flex-wrap:wrap; gap:5px; margin-top:9px; }
+  .machine-specs span { border:1px solid var(--line); border-radius:6px; padding:2px 6px; color:var(--muted); font:11px ui-monospace,monospace; }
+  .inventory-row { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 0; border-top:1px solid var(--line); }
+  .inventory-row strong, .inventory-row small { display:block; overflow-wrap:anywhere; }
+  .inventory-row small { color:var(--muted); }
+  .recommendation { border:1px solid #3b7967; background:linear-gradient(115deg,#17382e,#121e2b); padding:14px; margin:12px 0; border-radius:10px; }
+  .recommendation strong { font-size:16px; }
+  .recommendation p { margin:6px 0 0; }
+  .budget { display:flex; gap:6px 18px; flex-wrap:wrap; margin:8px 0; color:var(--muted); }
+  .budget b { color:var(--accent); }
+  .file-actions { display:flex; align-items:center; flex-wrap:wrap; gap:7px; }
+  .inventory-row .file-actions { justify-content:flex-end; }
+  .danger { color:#ffadb7; border-color:#643744; background:#2e1d27; }
+  .download-guide { margin-top:12px; color:var(--muted); }
+  .download-guide summary { color:var(--ink); cursor:pointer; font-weight:600; }
+  .download-guide code, .dialog-path { display:block; margin:8px 0; padding:8px; border-radius:7px; background:#0e1722; color:#b8dccc; overflow-wrap:anywhere; }
+  dialog { max-width:min(520px, calc(100vw - 26px)); width:100%; border:1px solid #3e5268; border-radius:16px; padding:21px; color:var(--ink); background:#172230; box-shadow:0 22px 80px #0009; }
+  dialog::backdrop { background:#050811b0; backdrop-filter:blur(5px); }
+  dialog[open] { animation:arrive .2s ease-out; }
+  dialog .actions { justify-content:flex-end; margin-top:12px; }
+  dialog textarea { display:block; width:100%; resize:vertical; min-height:104px; border:1px solid var(--line); border-radius:8px; padding:10px; font:12px ui-monospace,monospace; background:#0e1722; }
+  .quant-chip { display:inline-block; border-radius:5px; background:#283550; color:#cdddf8; padding:2px 6px; font-size:11px; font-weight:650; }
+  .fit-row .file-actions { justify-content:flex-end; }
+  @media(max-width:700px) {
+    .inventory-row { align-items:flex-start; flex-direction:column; }
+    .fit-row .file-actions { grid-column:1/-1; justify-content:flex-start; }
+  }
+  #memoryCard {
+    grid-column:1/-1; display:grid; grid-template-columns:minmax(180px,.8fr) minmax(0,1.35fr);
+    gap:12px 20px; align-items:center; border-top:1px solid var(--line); padding-top:12px;
+  }
+  .telemetry { display:grid; grid-template-columns:minmax(0,1.5fr) minmax(80px,1fr); gap:12px; align-items:center; }
+  .ram-history { min-width:0; padding-left:10px; border-left:1px solid var(--line); }
+  #trend { height:31px; }
+  .memory-track {
+    display:flex; height:11px; margin:6px 0; overflow:hidden; border-radius:8px;
+    background:#253245; box-shadow:inset 0 1px 3px #060a1680;
+  }
+  .memory-track span {
+    flex:0 0 var(--part,0%); min-width:0;
+    transition:flex-basis .27s cubic-bezier(.2,.75,.25,1), background-color .22s;
+  }
+  .memory-track .used { background:linear-gradient(#71829c,#4c607c); }
+  .memory-track .free, .memory-track .other, .memory-track .weights { background:linear-gradient(#82ffcb,#26bc89); }
+  .memory-track .cpu { background:linear-gradient(#bca5ff,#8064ce); }
+  .memory-track .context { background:linear-gradient(#91ecff,#42a6c4); }
+  .memory-track[data-pressure] .free { background:linear-gradient(#ffcf88,#d17e39); }
+  .memory-track[data-overflow] { outline:1px solid #ffcf88; }
+  .metric-pair { display:flex; flex-wrap:wrap; justify-content:space-between; gap:3px 10px; color:var(--muted); font-size:11px; }
+  .metric-pair b { color:var(--ink); font-variant-numeric:tabular-nums; }
+  .metric-pair span { min-width:0; }
+  .metric-key::before { content:''; display:inline-block; width:7px; height:7px; margin-right:4px; border-radius:50%; background:var(--key); }
+  .forecast-detail { border-top:1px solid #345148; margin-top:10px; padding-top:9px; }
+  .forecast-detail .eyeline { font-size:10px; }
+  #capacityAlert { color:var(--amber); margin:6px 0 0; }
+  .forecast-metrics > div { min-width:0; }
+  @media (max-width:960px) {
+    #memoryCard { grid-template-columns:1fr; }
+  }
+  .tuning-grid { display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); gap:16px; margin-top:10px; align-items:start; }
+  .tuning-sliders .setting { padding:8px 0 10px; }
+  .forecast { border:1px solid #315346; padding:13px; border-radius:10px; background:linear-gradient(125deg,#18332d,#121e2a); }
+  .forecast-metrics { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px 10px; margin-top:6px; }
+  .forecast-metrics strong { display:block; color:var(--accent); font:700 clamp(16px, 1.75vw, 23px) ui-monospace,monospace; }
+  .forecast-metrics small { color:var(--muted); }
+  .forecast #forecastDelta { margin:8px 0 0; }
+  #overallNote[hidden] { display:none; }
+  .context-scale { position:relative; display:block; height:18px; margin-inline:10px; }
+  .context-scale span { position:absolute; transform:translateX(-50%); white-space:nowrap; }
+  .context-scale span:first-child { left:0; transform:translateX(-25%); }
+  .context-scale span:last-child { right:0; transform:translateX(25%); }
+  .inline-forecast { margin:5px 0 2px; font-variant-numeric:tabular-nums; }
+  .inline-forecast:empty { display:none; }
+  .slider-help summary,.advanced-settings summary { color:var(--muted); cursor:pointer; font-size:12px; }
+  .advanced-settings { margin-top:8px; }
+  .advanced-settings .setting { padding:8px 0; }
+  .quant-guide { padding:8px 10px; border-left:2px solid #5aa588; background:#18272d; }
+  #configuredDownload button { font-size:12px; padding:4px 8px; }
+  .recommendation .file-actions { margin-top:9px; }
+  @media(max-width:700px) {
+    .tuning-grid { grid-template-columns:1fr; gap:8px; }
+  }
+  .catalog-controls {
+    display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px 12px;
+    margin:8px 0 10px; padding:12px; border:1px solid #344757; border-radius:11px;
+    background:linear-gradient(120deg,#1a2a35,#111b29);
+  }
+  .catalog-controls.repo-controls { grid-template-columns:minmax(0,1fr) auto; align-items:end; }
+  .repo-controls .repo-custom { grid-column:1/-1; }
+  .catalog-controls label[hidden] { display:none; }
+  .repo-controls .repo-submit { white-space:nowrap; }
+  .repo-controls .repo-status { grid-column:1/-1; margin:0; overflow-wrap:anywhere; }
+  @media(max-width:480px) {
+    .catalog-controls.repo-controls { grid-template-columns:1fr; }
+    .repo-controls .repo-submit { justify-self:start; }
+  }
+  .catalog-controls label { display:grid; align-content:start; gap:4px; min-width:0; color:var(--muted); font-size:12px; font-weight:650; }
+  .catalog-controls .catalog-search { grid-column:1/-1; }
+  .catalog-controls select {
+    width:100%; min-width:0; color:var(--ink); background:#101720; border:1px solid var(--line);
+    padding:8px; border-radius:8px; font:inherit;
+  }
+  .model-picker { display:grid; grid-template-columns:minmax(0,420px) 1fr; gap:6px 14px; align-items:center; margin-bottom:12px; }
+  .model-picker label { grid-column:1/-1; font-weight:650; }
+  #modelSelect { width:100%; min-width:0; color:var(--ink); background:#101720; border:1px solid var(--line); padding:9px; border-radius:8px; font:inherit; }
+  @media(max-width:700px) { .model-picker { grid-template-columns:1fr; } }
+  .catalog-controls input { width:100%; }
+  .catalog-controls .catalog-footer { grid-column:1/-1; display:flex; align-items:center; flex-wrap:wrap; gap:6px 9px; }
+  .catalog-footer .spacer { min-width:10px; }
+  .catalog-footer button { padding:5px 9px; font-size:12px; }
+  .catalog-empty { padding:14px 12px; border:1px dashed var(--line); border-radius:9px; color:var(--muted); }
+  @media(max-width:800px) { .catalog-controls { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+  #setupDialog { max-width:min(640px,calc(100vw - 22px)); max-height:calc(100dvh - 28px); }
+  .setup-progress { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 12px; padding:0; list-style:none; }
+  .setup-progress li { padding:4px 8px; border:1px solid var(--line); border-radius:6px; color:var(--muted); font-size:12px; }
+  .setup-progress [aria-current] { border-color:#38856b; color:var(--accent); background:#163c30; }
+  .setup-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:10px 0; }
+  .setup-grid div { padding:9px; background:#111b28; border:1px solid var(--line); border-radius:8px; overflow-wrap:anywhere; }
+  .setup-grid dt { color:var(--muted); font-size:12px; }
+  .setup-grid dd { margin:3px 0 0; font-weight:650; }
+  .setup-choice { display:grid; gap:5px; margin-top:10px; }
+  #setupModel { width:100%; padding:8px; color:var(--ink); background:#111b28; border:1px solid var(--line); border-radius:8px; font:inherit; }
+  #setupResult .recommendation { margin:8px 0; }
+  #setupResult .recommendation small { display:block; margin:4px 0; }
+  #setupError { color:var(--red); }
+  @media(max-width:440px) { .setup-grid { grid-template-columns:1fr; } }
+  .download-job { padding:12px 0; border-top:1px solid var(--line); }
+  .download-job .section-header { align-items:center; }
+  .download-job strong { overflow-wrap:anywhere; }
+  .download-job progress { width:100%; height:11px; margin:8px 0 3px; accent-color:var(--accent); }
+  .download-job .file-actions { margin-top:8px; }
+  .download-settings { margin-bottom:12px; }
+  .download-settings summary { font-weight:650; cursor:pointer; }
+  .download-settings input { min-width:0; width:min(100%, 320px); padding:7px 9px; border-radius:8px; border:1px solid var(--line); background:#101720; color:inherit; font:inherit; }
+  .download-settings form { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin:8px 0; }
+  .download-settings label { flex-basis:100%; font-weight:650; }
+  @media(prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } *, *::before { transition:none!important; animation:none!important; } }
+</style>
+</head>
+<body>
+
+<aside class="rail">
+  <div class="brand"><span class="mark" aria-hidden="true">◈</span> Qwen 4 Mod</div>
+  <nav aria-label="Dashboard">
+    <a href="#overview" aria-current="location">Overview</a>
+    <a href="#local">Local model</a>
+    <a href="#configuration">Configuration</a>
+    <a href="#discover">Hugging Face</a>
+    <a href="#downloads">Downloads</a>
+    <a href="#installed">Installed files</a>
+    <a href="#connect">Coding agents</a>
+    <a href="#activity">Activity</a>
+  </nav>
+  <div class="rail-end">Local inference · llama.cpp</div>
+</aside>
+<main id="overview">
+  <header class="dashboard-header">
+    <div class="toolbar-title">
+      <h1>Qwen 4 Mod</h1>
+      <p class="product-claim">The only tool you need for your local Qwen 4 journey.</p>
+      <div class="toolbar-meta">
+        <span class="pill status-dot" id="statusPill">Connecting</span>
+        <button class="endpoint" id="copyEndpoint" title="Copy the local API base URL">Copy API URL</button>
+      </div>
+    </div>
+    <div class="toolbar-actions">
+      <button type="button" id="openSetup" disabled>Setup guide</button>
+      <button class="primary" id="startButton" disabled>Load model</button>
+    </div>
+    <span class="muted small" id="statusMessage" role="status"></span>
+    <section class="hardware" id="memoryCard" aria-label="Detected hardware and live memory">
+    <div class="chip-wrap">
+      <span class="chip-emblem" id="chipEmblem" aria-hidden="true">◇</span>
+      <div>
+        <span class="eyeline">Detected hardware</span>
+        <h2 id="chip">Detecting hardware…</h2>
+        <span class="muted small" id="hardwareDetail"></span>
+        <div class="machine-specs" id="machineSpecs"></div>
+      </div>
+    </div>
+      <div class="telemetry" id="liveTelemetry">
+        <div>
+          <div class="live-title"><span class="eyeline" id="liveMemoryLabel">System memory · live</span><b id="liveFree">–</b></div>
+          <div class="memory-track" id="liveMemoryTrack" aria-hidden="true">
+            <span class="used" id="liveMemoryUsedBar"></span><span class="free" id="liveMemoryFreeBar"></span>
+          </div>
+          <div class="metric-pair">
+            <span>In use <b id="liveMemoryUsed">–</b></span>
+            <span>Available <b id="liveMemoryAvailable">–</b></span>
+          </div>
+        </div>
+        <div class="ram-history">
+          <span class="eyeline">Free RAM trend</span>
+          <canvas id="trend" role="img" aria-label="Recent available RAM percentage, up to 90 seconds"></canvas>
+        </div>
+      </div>
+    </section>
+  </header>
+  <div class="workspace">
+    <section class="card" id="local">
+        <h2>Local model</h2>
+        <div class="model-picker">
+          <label for="modelSelect">Model to load</label>
+          <select id="modelSelect"></select>
+          <span id="selectionNote" class="small muted"></span>
+        </div>
+        <div class="model-box">
+          <div class="model-id">
+            <span class="model-mark" aria-hidden="true">◈</span>
+            <div>
+              <strong id="selectedModelName">Qwen4</strong>
+              <div class="model-facts">
+                <span class="quant-chip" id="modelQuant" hidden></span>
+                <span class="muted" id="modelDetail"></span>
+              </div>
+            </div>
+          </div>
+          <div class="model-footer" id="modelFooter" hidden>
+            <div class="actions" id="runningActions" hidden>
+              <a class="button primary" id="chatLink" aria-disabled="true" target="_blank" rel="noopener">Open Chat ↗</a>
+              <button id="stopButton" disabled>Unload</button>
+              <button id="testButton" disabled>Run benchmark</button>
+            </div>
+            <div class="file-actions" id="configuredDownload"></div>
+          </div>
+          <p class="model-hint" id="modelHint" hidden></p>
+        </div>
+        <ul class="model-shortcuts">
+          <li><a href="#discover">Browse models</a></li>
+          <li><a href="#installed">Installed files</a></li>
+          <li><a href="#connect">Coding agents</a></li>
+        </ul>
+        <details class="benchmark-results" id="benchmarkResults" hidden>
+          <summary>Benchmark results</summary>
+          <div id="testResult" class="muted"></div>
+        </details>
+      </section>
+    <section class="card" id="configuration">
+    <h2>Load configuration</h2>
+    <div class="presets" id="presets"></div>
+    <div class="tuning-grid">
+      <div class="tuning-sliders">
+        <div class="setting">
+      <div class="setting-head"><label for="expertsSlider">CPU expert layers</label><span class="setting-value" id="expertsValue"></span></div>
+      <input type="range" id="expertsSlider" min="0" max="40" step="1">
+      <div class="scale"><span>0 · All GPU</span><span>40 · All CPU</span></div>
+      <p class="inline-forecast small muted" id="expertImpact"></p>
+      <details class="slider-help"><summary>CPU offload guidance</summary><div class="note" id="expertsNote"></div></details>
+    </div>
+    <div class="setting">
+      <div class="setting-head"><label for="contextSlider">Context length</label><span class="setting-value" id="contextValue"></span></div>
+      <input type="range" id="contextSlider" min="0" max="11" step="1">
+      <div class="scale context-scale" aria-hidden="true">
+        <span>4k</span><span data-context-tokens="65536">64k</span><span data-context-tokens="262144">256k</span><span>1M</span>
+      </div>
+      <p class="inline-forecast small muted" id="contextImpact"></p>
+      <details class="slider-help"><summary>Context guidance</summary><div class="note" id="contextNote"></div></details>
+    </div>
+      </div>
+      <div class="forecast">
+      <span class="eyeline">Memory forecast</span>
+      <div class="forecast-metrics">
+        <div><strong id="forecastLocked">–</strong><small>Est. GPU memory</small></div>
+        <div><strong id="forecastLeft">–</strong><small>Free RAM now</small></div>
+      </div>
+      <div class="forecast-detail" id="expertPlacement" hidden>
+        <span class="eyeline">Expert layer assignment</span>
+        <div class="memory-track" aria-hidden="true">
+          <span class="cpu" id="cpuLayersBar"></span><span class="other" id="otherLayersBar"></span>
+        </div>
+        <div class="metric-pair">
+          <span class="metric-key" style="--key:#bca5ff">CPU experts <b id="cpuLayersCount">–</b></span>
+          <span class="metric-key" style="--key:#82ffcb">Other layers <b id="otherLayersCount">–</b></span>
+        </div>
+      </div>
+      <div class="forecast-detail" id="gpuBreakdown" hidden>
+        <div class="live-title"><span class="eyeline">GPU estimate vs. memory</span><b class="small" id="gpuCapacity"></b></div>
+        <div class="memory-track" id="gpuMemoryTrack" aria-hidden="true">
+          <span class="weights" id="gpuWeightsBar"></span><span class="context" id="gpuContextBar"></span>
+        </div>
+        <div class="metric-pair">
+          <span class="metric-key" style="--key:#82ffcb">Weights & runtime <b id="gpuWeightsCount">–</b></span>
+          <span class="metric-key" style="--key:#91ecff">Context <b id="gpuContextCount">–</b></span>
+        </div>
+        <p class="small" id="capacityAlert" hidden></p>
+      </div>
+      <p class="muted small" id="forecastDelta"></p>
+      <div class="note" id="overallNote"></div>
+    </div>
+    </div>
+      <div class="config-tools">
+        <button id="resetDraft" disabled>Restore active settings</button>
+        <span class="small" id="configState" role="status"></span>
+      </div>
+    <details class="advanced-settings">
+      <summary>Advanced settings and launch arguments</summary>
+      <div class="setting">
+      <label class="toggle"><input type="checkbox" id="cacheToggle"><span>Compressed context cache (8-bit)</span></label>
+      <div class="note" id="cacheNote"></div>
+    </div>
+    <div class="setting">
+      <label class="toggle"><input type="checkbox" id="visionToggle"><span>Vision (screenshots and pictures)</span></label>
+      <div class="note" id="visionNote"></div>
+    </div>
+    <div class="setting">
+      <label class="toggle"><input type="checkbox" id="ssdToggle"><span>SSD-backed Engram loading</span></label>
+      <p class="muted small">Memory-map supported Qwen4 embedding tables on disk. It may reduce RAM use and can slow inference.</p>
+    </div>
+    <div class="setting">
+      <label class="toggle"><input type="checkbox" id="guardToggle"><span>Memory guard: stop Qwen4 if free memory stays under <span id="guardPercent"></span>%</span></label>
+      <div class="note" id="guardNote"></div>
+    </div>
+
+      <details><summary>Launch arguments</summary><code id="commandPreview"></code></details>
+    </details>
+    </section>
+  </div>
+  <section class="card" id="discover">
+    <h2>Qwen4 on Hugging Face</h2>
+    <form class="catalog-controls repo-controls" id="hfRepoForm">
+      <label for="hfSource">Model repository
+        <select id="hfSource" aria-describedby="repoStatus">
+          <option value="" id="hfDefault">Unsloth · Qwen4 35B A3B (default)</option>
+          <option value="ggml-org/Qwen4-35B-A3B-GGUF">ggml-org · Qwen4 35B A3B</option>
+          <option value="all">All Qwen4 repositories</option>
+          <option value="custom">Custom repository…</option>
+        </select>
+      </label>
+      <button class="repo-submit" type="submit" id="browseRepository" disabled>Browse repository</button>
+      <label class="repo-custom" id="hfRepoField" for="hfRepo" hidden>Hugging Face repository URL or ID
+        <input type="text" id="hfRepo" spellcheck="false" autocomplete="off" placeholder="owner/Qwen4-model-GGUF" maxlength="400">
+      </label>
+      <p class="repo-status muted small" id="repoStatus" role="status">Loading repository…</p>
+    </form>
+    <form class="catalog-controls" id="modelSearch">
+      <label class="catalog-search">Search
+        <input type="search" id="searchQuery" placeholder="Filename, publisher, or quant code…" maxlength="80">
+      </label>
+      <label>Quantization
+        <select id="quantFilter"><option value="">All quantizations</option></select>
+      </label>
+      <label>Hardware fit
+        <select id="fitFilter">
+          <option value="">Any fit</option>
+          <option value="fits">Within memory and disk budget</option>
+          <option value="tune">Experimental CPU / SSD</option>
+          <option value="installed">Already on disk</option>
+          <option value="disk">Low disk space</option>
+        </select>
+      </label>
+      <label>File type
+        <select id="partsFilter">
+          <option value="">Any file count</option>
+          <option value="single">Single GGUF</option>
+          <option value="split">Split GGUF</option>
+        </select>
+      </label>
+      <label>Sort
+        <select id="modelSort">
+          <option value="">Suggested first</option>
+          <option value="smallest">Smallest first</option>
+          <option value="largest">Largest first</option>
+          <option value="bits">Higher bit class first</option>
+          <option value="publisher">Publisher A–Z</option>
+        </select>
+      </label>
+      <div class="catalog-footer">
+        <span id="filterCount" class="small muted" role="status"></span>
+        <span class="spacer"></span>
+        <button type="reset" id="clearModelFilters" disabled>Clear filters</button>
+        <button type="button" id="refreshCatalog">Refresh catalog</button>
+      </div>
+    </form>
+    <div class="budget small" id="fitBudget"></div>
+    <div class="recommendation" id="recommendation" hidden></div>
+    <p class="small muted quant-guide"><strong>Quantization</strong> compresses model weights. Fewer bits generally save disk and memory, with a trade-off in answer quality. The bit labels are approximate weight classes.</p>
+    <p class="small muted">Fit is estimated from system RAM and disk space. GPU VRAM, context length, and vision can change what fits.</p>
+    <div id="hubResults"></div>
+    <details id="moreModels" hidden><summary>More Qwen4 variants</summary><div id="moreResults"></div></details>
+    <details class="download-guide">
+      <summary>Where to save downloaded files</summary>
+      <p>In FDM or your browser, save the GGUF files to this folder. Create it in your file manager if needed.</p>
+      <code id="modelFolder"></code>
+      <button id="copyModelFolder">Copy folder path</button>
+      <p>Keep all parts of a split model together and keep their original filenames. Completed downloads appear in Installed Qwen4 files. Choose the model under Local model, then press Load model.</p>
+    </details>
+  </section>
+  <section class="card" id="downloads">
+    <div class="section-header">
+      <h2>Downloads</h2>
+      <a class="small" href="#discover">Browse model repositories ↑</a>
+    </div>
+    <details class="download-settings">
+      <summary>Hugging Face access</summary>
+      <p class="small muted">Public model downloads work without a token. Add a read token from your Hugging Face account for models you have permission to download. It stays in this app process until cleared or restarted.</p>
+      <form id="hfTokenForm">
+        <label for="hfToken">Hugging Face read token</label>
+        <input type="password" id="hfToken" autocomplete="off" spellcheck="false" placeholder="hf_…">
+        <button type="submit">Set token</button>
+        <button type="button" id="clearHfToken">Clear token</button>
+      </form>
+      <p class="small muted" id="hfTokenStatus" role="status"></p>
+    </details>
+    <p class="small muted" id="downloadMessage" role="status"></p>
+    <div id="downloadJobs"></div>
+  </section>
+  <section class="card" id="installed">
+        <h2>Installed Qwen4 files <span class="muted" id="installedCount"></span></h2>
+        <div id="inventory"></div>
+        <p class="muted small">Scans the configured models folder and its subfolders. Complete models appear in the selector. Unload Qwen4 before deleting active files.</p>
+      </section>
+  <section class="card" id="connect">
+        <h2>Connect coding agents</h2>
+        <div class="agent-connection">
+          <div class="port-settings">
+            <p class="muted small">Use <code>qwen4-mod</code> as the model ID for every GGUF you load.</p>
+          <form class="api-port-form" id="apiPortForm">
+            <label for="apiPort">Inference API port
+              <input id="apiPort" type="number" min="1024" max="65535" step="1" required aria-describedby="apiPortHelp">
+            </label>
+            <button id="saveApiPort" type="submit" disabled>Save port</button>
+          </form>
+          <p class="muted small" id="apiPortHelp">The dashboard address stays the same.</p>
+          <p class="port-notice small" role="status" id="portNotice" hidden></p>
+          <p class="small" role="status" id="portMessage" hidden></p>
+          </div>
+          <div class="agent-api-fields">
+          <label for="agentApiFormat">API format
+            <select id="agentApiFormat">
+              <option value="chat">OpenAI-compatible Chat Completions</option>
+              <option value="responses">OpenAI-compatible Responses</option>
+              <option value="messages">Anthropic-compatible Messages</option>
+            </select>
+          </label>
+          <textarea id="agentApiDetails" aria-label="Coding agent connection details" readonly spellcheck="false"></textarea>
+          <div class="file-actions">
+            <button type="button" class="primary" id="copyAgentDetails" disabled>Copy API details</button>
+            <button type="button" id="copyClientUrl">Copy base URL</button>
+            <button type="button" id="copyModelId">Copy model ID</button>
+          </div>
+          </div>
+          <label class="toggle"><input type="checkbox" id="syncAgentsToggle"><span>Keep agents in sync: update their saved Qwen 4 Mod settings to the new context and port every time a model loads</span></label>
+          <p class="muted small" id="agentAutoSync" role="status"></p>
+          <details class="agent-sync" id="longTasks">
+            <summary>Long tasks: keep agents from losing their work</summary>
+            <p class="muted small">An agent loses its work when the conversation grows past the context. Do all three:</p>
+            <ol class="small">
+              <li><b>Context of 64k or more.</b> Set it under Load configuration, then load the model. <span id="longTaskContext"></span></li>
+              <li><b>Agent knows the limit.</b> Codex, Claude Code, Hermes, OMP, Pi and OpenCode get it automatically when Keep agents in sync is on. In any other client, set its context window to the loaded value and turn on its auto-compact, summarise or memory option.</li>
+              <li><b>Working rules as the system instruction.</b> Codex, Claude Code, Hermes, OMP and Pi already get them. For OpenCode and other clients, paste the rules below into the client's system prompt, custom instructions or rules file, such as AGENTS.md in your project. If a client has none, paste them at the start of your first message.</li>
+            </ol>
+            <textarea id="workingRules" aria-label="Working rules for coding agents" readonly spellcheck="false"></textarea>
+            <div class="file-actions"><button type="button" id="copyWorkingRules">Copy working rules</button></div>
+          </details>
+          <details class="agent-sync" id="agentSync">
+            <summary>Manage coding-agent configurations</summary>
+            <p class="muted small">Add Qwen 4 Mod where it is missing, or update the selected local profiles to this port. The app backs up files before replacing them.</p>
+            <fieldset>
+              <legend class="small">Local agents</legend>
+              <div id="agentProfiles"></div>
+            </fieldset>
+            <div class="file-actions">
+              <button type="button" class="primary" id="addAgentConfigs" disabled>Add missing configurations</button>
+              <button type="button" id="updateAgentConfigs" disabled>Update existing configurations</button>
+              <button type="button" id="scanAgentConfigs">Refresh status</button>
+            </div>
+            <p class="muted small" id="agentSyncMessage" role="status"></p>
+          </details>
+        </div>
+        <details class="client-cli">
+          <summary>Terminal connection check</summary>
+          <p class="muted small">Run this in any folder after the model is ready. On Windows, use curl.exe.</p>
+          <div class="cli-command"><code id="clientCommand"></code><button type="button" id="copyClientCommand">Copy</button></div>
+        </details>
+        <p class="muted small" id="clientMessage" role="status" hidden></p>
+  </section>
+  <section class="card" id="activity">
+        <h2>Runtime activity</h2>
+        <div class="grid">
+          <div class="stat"><span class="muted small">System RAM used</span><b id="liveWired">–</b></div>
+          <div class="stat"><span class="muted small">Swap in use</span><b id="liveSwap">–</b></div>
+          <div class="stat" style="grid-column:span 2"><span class="muted small">Active configuration</span><b id="liveRunning" style="font-size:13px">–</b></div>
+        </div>
+        <p class="muted small">Runtime log <code id="runtimeLog"></code></p>
+        <div id="guardEvents"></div><div id="problems"></div>
+      </section>
+</main>
+<dialog id="setupDialog" aria-labelledby="setupTitle">
+  <h2 id="setupTitle" tabindex="-1">Set up Qwen 4 Mod</h2>
+  <ol class="setup-progress" aria-label="Setup progress">
+    <li>Hardware</li><li>Find a model</li><li>Load settings</li>
+  </ol>
+  <section id="setupHardware">
+    <p>Qwen 4 Mod uses your hardware and available disk space to suggest a model and a starting configuration.</p>
+    <dl class="setup-grid" id="setupSpecs"></dl>
+    <p id="setupRuntime" class="muted small"></p>
+  </section>
+  <section id="setupDownloads" hidden>
+    <p id="setupBudget" class="muted small"></p>
+    <div id="setupResult"></div>
+    <p>Save every GGUF part in the same folder under the path below. For images, use a matching projector from the model publisher.</p>
+    <code id="setupPath" class="dialog-path"></code>
+    <div class="file-actions">
+      <button type="button" id="setupCopyPath">Copy folder path</button>
+      <button type="button" id="retrySetupCatalog">Refresh catalog</button>
+    </div>
+  </section>
+  <section id="setupSettings" hidden>
+    <p>These starting settings are based on your detected memory and runtime. They can be changed before loading.</p>
+    <dl class="setup-grid" id="setupProfile"></dl>
+    <label class="setup-choice">Installed model
+      <select id="setupModel"></select>
+    </label>
+    <p class="muted small">Apply saves the settings. Use <strong>Load model</strong> when you’re ready.</p>
+  </section>
+  <p id="setupError" role="alert"></p>
+  <div class="actions">
+    <button type="button" id="skipSetup">Skip setup</button>
+    <button type="button" id="setupBack" hidden>Back</button>
+    <button type="button" class="primary" id="setupNext">Continue</button>
+  </div>
+</dialog>
+<dialog id="deleteDialog" aria-labelledby="deleteTitle">
+  <form method="dialog">
+    <h2 id="deleteTitle">Permanently delete this file?</h2>
+    <p>Qwen 4 Mod will remove this file from disk. This cannot be undone.</p>
+    <code class="dialog-path" id="deletePath"></code>
+    <p id="deleteImpact" class="muted small"></p>
+    <p id="deleteError" role="alert"></p>
+    <div class="actions">
+      <button autofocus>Cancel</button>
+      <button type="button" class="danger" id="confirmDelete">Delete permanently</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="linksDialog" aria-labelledby="linksTitle">
+  <h2 id="linksTitle">Direct download links</h2>
+  <p class="muted">Paste a link into FDM. For a split model, add each link and save every part to the same folder.</p>
+  <textarea id="directLinks" readonly aria-label="Direct Hugging Face download links"></textarea>
+  <div class="actions">
+    <form method="dialog"><button>Close</button></form>
+    <button class="primary" id="copyDirectLinks">Copy links</button>
+  </div>
+</dialog>
+<script>
+// Estimates measured on this device (36 GB, Qwen4-35B-A3B Q4_K_M, 40 layers), in GB as macOS shows them: each layer's experts
+// on the GPU lock about 0.45 GB, 1k tokens of context about 0.044 GB, vision about 0.56 GB, the rest about 1.7 GB.
+const LAYERS = 40;
+let state = null, draft = null, saveTimer = null;
+
+const $ = (id) => document.getElementById(id);
+const freeHistory = [];
+let actionPending = false;
+let hubVariants = null;
+let catalogProblem = '';
+let catalogRepo = '';
+let catalogRequest = null;
+let repositorySwitching = false;
+let downloadState = {jobs: [], tokenSet: false};
+let setupStep = 0;
+let setupPrompted = false;
+const knownDownloads = new Map();
+let selectedDeletion = null;
+const gib = 1024 ** 3;
+const escapeHtml = (value) => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+const gb = (value) => value.toFixed(1) + ' GiB';
+
+// Context sizes the slider steps through, up to Qwen4's trained maximum of 1M tokens.
+const CONTEXT_STEPS = [4096, 8192, 16384, 32768, 65536, 131072, 196608, 262144, 393216, 524288, 786432, 1048576];
+document.querySelectorAll('[data-context-tokens]').forEach((mark) => {
+  const step = CONTEXT_STEPS.indexOf(Number(mark.dataset.contextTokens));
+  mark.style.left = `${100 * step / (CONTEXT_STEPS.length - 1)}%`;
+});
+// Measured with 20 layers in normal memory: 64k/128k/256k at full precision locked 13.8/15.7/19.1 GB; with the 8-bit cache
+// 256k/512k locked 16.0/21.3 GB, and 1M ran out of GPU memory. 1M with the 8-bit cache and all 40 layers locked 20.1 GB.
+function contextLockedGB(settings) {
+  const thousands = settings.contextTokens / 1024;
+  return settings.compressedCache ? 0.5 + 0.018 * thousands : 1.0 + 0.028 * thousands;
+}
+function qwenLockedGB(settings) {
+  return 1.7 + (settings.vision ? 0.56 : 0) + contextLockedGB(settings) + 0.45 * (LAYERS - settings.cpuExpertLayers);
+}
+function contextLabel(tokens) { return tokens >= 1048576 ? '1M' : tokens / 1024 + 'k'; }
+function sameSettings(first, second) {
+  return first && second && first.cpuExpertLayers === second.cpuExpertLayers && first.contextTokens === second.contextTokens && first.vision === second.vision
+    && Boolean(first.compressedCache) === Boolean(second.compressedCache)
+    && Boolean(first.ssdOffload) === Boolean(second.ssdOffload);
+}
+
+function setNote(element, level, html) { element.className = 'note ' + level; element.innerHTML = html; }
+
+function selectedModel() {
+  return state.models.find((model) => model.key === draft.modelKey);
+}
+
+function renderModelSelector(model, loading) {
+  const select = $('modelSelect');
+  const key = JSON.stringify([state.models.map(({key, file, parts}) => [key, file, parts]), model ? null : draft.modelKey]);
+  if (select.dataset.options !== key) {
+    select.dataset.options = key;
+    select.replaceChildren(...state.models.map((entry) => new Option(
+      `${entry.file.replace(/\.gguf$/, '')}${entry.parts > 1 ? ` · ${entry.parts} parts` : ''}`, entry.key,
+    )));
+    if (!model) select.prepend(new Option(state.models.length ? 'Selected model unavailable' : 'No complete Qwen4 models found', draft.modelKey));
+  }
+  select.value = draft.modelKey;
+  select.disabled = loading;
+  const filename = model?.file.replace(/\.gguf$/i, '');
+  const family = model && modelFamily(model.file);
+  const name = $('selectedModelName');
+  name.textContent = family?.[0] || filename || (state.models.length ? 'Model unavailable' : 'No model installed');
+  name.title = filename || '';
+  const quant = model && quantization(model.file);
+  $('modelQuant').hidden = !quant;
+  $('modelQuant').textContent = quant ? `${quant.code} · ${quant.bits}-bit` : '';
+  $('modelDetail').textContent = model ? [gb(model.bytes / gib), model.parts > 1 ? `${model.parts} parts` : 'Single GGUF'].join(' · ')
+    : state.models.length ? 'The GGUF file or a required shard is missing.' : 'Browse Hugging Face to find a model for this device.';
+  $('runningActions').hidden = !state.server.running;
+  $('modelHint').hidden = !model || state.server.running || loading || !state.connection.runtimeAvailable;
+  $('modelHint').textContent = 'Load this model to open chat or run a benchmark.';
+  const active = state.server.activeModel;
+  const activeText = active && state.server.running ? `Loaded: ${active.file.replace(/\.gguf$/, '')}. ` : '';
+  const vision = model?.visionAvailable ? (draft.vision ? 'Image input enabled.' : 'Image input available · Vision is off.')
+    : model ? 'Text-only · No vision projector in this model folder.' : '';
+  $('selectionNote').textContent = activeText + vision;
+}
+
+function benchmarkForecast(server, changed) {
+  if (changed) return ['warn', 'Apply changes to benchmark the new settings.'];
+  if (server.phase !== 'ready') return null;
+  if (server.testRunning) return ['ok', 'Benchmark running.'];
+  if (server.test?.passed === false) return ['bad', 'Benchmark failed. See the results beside the model.'];
+  if (!server.test?.passed) return null;
+  const {replyTokensPerSecond, lowestFreePercent} = server.test;
+  const metrics = [
+    replyTokensPerSecond > 0 ? `${replyTokensPerSecond} tokens/s` : '',
+    lowestFreePercent != null ? `${lowestFreePercent}% minimum free RAM` : '',
+  ].filter(Boolean);
+  return [lowestFreePercent < 15 ? 'warn' : 'ok', ['Benchmark passed', ...metrics].join(' · ')];
+}
+
+function render() {
+  if (!state || !draft) return;
+  const server = state.server;
+  $('chip').textContent = state.hardware.chip;
+  $('chipEmblem').textContent = state.hardware.chip.match(/\bM\d+\b/)?.[0] || '◇';
+  $('hardwareDetail').textContent = `${state.memory.totalGB} GiB ${state.hardware.appleSilicon ? 'unified memory' : 'system RAM'} · ${Math.floor(state.hardware.diskFreeBytes / gib)} GiB disk free`;
+  $('modelFolder').textContent = state.modelDirectory;
+  renderHardwareDetails();
+  renderInventory();
+  renderConfiguredDownload();
+  renderRecommendations();
+
+  for (const id of ['expertsSlider', 'contextSlider']) {
+    const slider = $(id);
+    requestAnimationFrame(() => slider.style.setProperty('--fill', `${100 * slider.value / slider.max}%`));
+  }
+  $('statusPill').className = 'pill status-dot ' + server.phase;
+  $('statusPill').textContent = { ready: 'Qwen4 ready', loading: 'Qwen4 loading', starting: 'Starting', stopped: 'Qwen4 stopped', error: 'Problem', idle: 'Qwen4 stopped' }[server.phase] || server.phase;
+  $('statusMessage').textContent = server.message || (state.connection.runtimeAvailable ? '' :
+    'Install a Qwen4-capable llama-server. See README.md for the setup steps.');
+  const chat = $('chatLink');
+  chat.setAttribute('aria-disabled', String(server.phase !== 'ready'));
+  if (server.phase === 'ready') chat.href = state.connection.url + '/';
+  else chat.removeAttribute('href');
+  $('copyEndpoint').textContent = state.connection.url.replace('http://','') + ' ↗';
+  renderAgentConnection();
+  renderPortSetting();
+  $('clientCommand').textContent = `curl${state.hardware.identifier.startsWith('Windows') ? '.exe' : ''} "${state.connection.url}/v1/models"`;
+  $('runtimeLog').textContent = state.memoryLog;
+  const model = selectedModel();
+  const sameModel = server.activeModel?.key === draft.modelKey;
+  const changed = server.running && (!sameModel || !sameSettings(draft, server.runningSettings));
+  const loading = actionPending || ['starting', 'loading'].includes(server.phase);
+  renderModelSelector(model, loading);
+  $('visionToggle').disabled = !model?.visionAvailable;
+  $('startButton').textContent = loading ? 'Loading…' : changed ? 'Apply & reload' : server.running ? 'Model loaded' : 'Load model';
+  $('startButton').disabled = loading || server.testRunning || !state.connection.runtimeAvailable || !model || (server.running && !changed);
+  $('configState').textContent = changed ? 'Pending reload' : '';
+  $('resetDraft').disabled = !changed || loading;
+  $('stopButton').disabled = !server.running && server.phase !== 'starting';
+  $('testButton').disabled = server.phase !== 'ready' || server.testRunning || changed;
+  $('testButton').textContent = server.testRunning ? 'Benchmarking…' : 'Run benchmark';
+  // Presets
+  const currentPreset = draft.preset;
+  if ($('presets').dataset.active !== currentPreset) {
+  $('presets').replaceChildren();
+  $('presets').dataset.active = currentPreset;
+  for (const [key, preset] of Object.entries(state.presets)) {
+    const button = document.createElement('button');
+    button.className = 'preset' + (sameSettings(preset, draft) ? ' chosen' : '');
+    button.textContent = preset.title;
+    button.title = `${preset.cpuExpertLayers} layers' experts in normal memory, ${contextLabel(preset.contextTokens)} context${preset.compressedCache ? ', 8-bit cache' : ''}`;
+    button.onclick = () => { draft = { ...draft, ...preset, preset: key }; delete draft.title; changedDraft(); };
+    $('presets').appendChild(button);
+  }
+
+  }
+
+  // Sliders
+  const layers = draft.cpuExpertLayers;
+  $('expertsSlider').value = layers;
+  $('expertsValue').textContent = `${layers} / ${LAYERS} layers`;
+  $('expertsSlider').setAttribute('aria-valuetext', `${layers} of ${LAYERS} expert layers on CPU`);
+  setNote($('expertsNote'), 'ok', 'Move expert weights to the CPU to reduce GPU memory use. Speed depends on your hardware and the selected GPU backend.');
+
+  const nearestStep = CONTEXT_STEPS.reduce((best, step, index) => Math.abs(step - draft.contextTokens) < Math.abs(CONTEXT_STEPS[best] - draft.contextTokens) ? index : best, 0);
+  $('contextSlider').value = nearestStep;
+  $('contextValue').textContent = `${contextLabel(draft.contextTokens)} tokens`;
+  $('contextSlider').setAttribute('aria-valuetext', $('contextValue').textContent);
+  const agentMinimum = state.connection.agentMinContext || 32768;
+  if (draft.contextTokens < agentMinimum) {
+    setNote($('contextNote'), 'warn', `<b>Too small for coding agents.</b> Agents such as Codex and Claude Code use 15–25k tokens for their own instructions and tools, so below ${contextLabel(agentMinimum)} some agents refuse to start and others run out of room and lose their work.`);
+    $('contextNote').closest('details').open = true;
+  } else {
+    setNote($('contextNote'), 'ok', 'The context holds your input and the model reply. A larger context uses more memory. Coding agents need 64k or more.');
+  }
+
+  $('cacheToggle').checked = Boolean(draft.compressedCache);
+  setNote($('cacheNote'), 'ok', 'An 8-bit context cache uses less memory. Some GPU backends require Flash Attention for a quantized cache.');
+
+  $('visionToggle').checked = draft.vision;
+  if (draft.vision && model?.projectorPath) {
+    setNote($('visionNote'), 'ok', `<b>Image input enabled.</b> Uses ${escapeHtml(model.projectorPath.split(/[\\/]/).at(-1))} for screenshots and photos.`);
+  } else if (!model?.visionAvailable) {
+    setNote($('visionNote'), 'warn', 'Place a compatible vision projector alongside the model to enable image input.');
+  }
+  else setNote($('visionNote'), 'ok', 'Vision is off for the selected settings.');
+
+  $('ssdToggle').checked = Boolean(draft.ssdOffload);
+  $('guardToggle').checked = draft.memoryGuard;
+  $('syncAgentsToggle').checked = draft.syncAgents !== false;
+  if ($('workingRules').value !== state.connection.workingRules) $('workingRules').value = state.connection.workingRules;
+  const agentContext = state.connection.agentContextTokens;
+  $('longTaskContext').textContent = agentContext >= state.connection.agentMinContext
+    ? `Agents are set for ${contextLabel(agentContext)} now.`
+    : `Agents are set for only ${contextLabel(agentContext)} now: raise it.`;
+  const sync = state.server.agentSync;
+  $('agentAutoSync').textContent = draft.syncAgents === false
+    ? 'Automatic updates are off. After loading a model with a new context, use Update existing configurations below.'
+    : !sync ? 'Agents you have added are updated after the next model load. New agents are never added automatically.'
+    : [`${sync.at}: ${sync.updated.length ? 'updated ' + sync.updated.join(', ') : 'all agents were already up to date'} for a ${contextLabel(sync.contextTokens)}-token context.`,
+       sync.updated.length ? 'Restart any agent that is open.' : '',
+       sync.errors.length ? 'Needs review: ' + sync.errors.join('; ') : ''].filter(Boolean).join(' ');
+  $('guardPercent').textContent = state.guardFreePercent;
+  setNote($('guardNote'), draft.memoryGuard ? 'ok' : 'warn', draft.memoryGuard
+    ? `Stops this app’s model if available system RAM stays below ${state.guardFreePercent}% for several checks.`
+    : 'The memory guard is off.');
+
+  const memory = state.memory;
+  renderMemoryVisuals(memory, model);
+  $('expertImpact').textContent = state.hardware.gpuLayers === 'auto' ? '' : `GPU layer limit: ${state.hardware.gpuLayers}`;
+  const forecastNote = model && benchmarkForecast(server, changed);
+  $('overallNote').hidden = !forecastNote;
+  if (forecastNote) setNote($('overallNote'), ...forecastNote);
+  $('benchmarkResults').hidden = !(server.testRunning || server.test);
+
+  // Live
+  $('liveWired').textContent = gb(memory.usedGB);
+  $('liveSwap').textContent = memory.swapUsedGB == null ? '–' : gb(memory.swapUsedGB);
+  const running = server.runningSettings;
+  $('liveRunning').textContent = running ? `${running.cpuExpertLayers} layers in normal memory, ${contextLabel(running.contextTokens)}${running.compressedCache ? ' (8-bit cache)' : ''}, vision ${running.vision ? 'on' : 'off'}` : 'not running';
+  $('guardEvents').innerHTML = (server.guardError ? `<div class="note bad">${escapeHtml(server.guardError)}</div>` : '') +
+    (server.guardEvents.length ? `<div class="note warn">${server.guardEvents.map(escapeHtml).join('<br>')}</div>` : '');
+  $('problems').innerHTML = server.problems.length ? `<div class="note bad small"><b>Recent Qwen4 errors</b><ul>${server.problems.map((line) => `<li><code>${escapeHtml(line)}</code></li>`).join('')}</ul></div>` : '';
+
+  // Test
+  const test = server.test;
+  if (test && test.step) {
+    $('testResult').innerHTML = `<div class="verdict">${test.step}</div>` + (test.replyTokensPerSecond ? `<span class="muted">Reply speed so far: ${test.replyTokensPerSecond} tokens/s</span>` : '');
+  } else if (test) {
+
+    $('testResult').innerHTML = `<div class="verdict" style="color:${test.passed ? (test.lowestFreePercent >= 15 ? 'var(--green)' : 'var(--amber)') : 'var(--red)'}">${escapeHtml(test.verdict)}</div>
+      <div class="grid">
+        <div class="stat"><span class="muted small">Reply speed</span><b>${test.replyTokensPerSecond ?? '–'} tok/s</b></div>
+        <div class="stat"><span class="muted small">Picture answer</span><b>${test.pictureSeconds != null ? test.pictureSeconds + ' s' : 'vision off'}</b></div>
+        <div class="stat"><span class="muted small">Long prompt (2.7k tokens)</span><b>${test.longPromptSeconds != null ? test.longPromptSeconds + ' s' : '–'}</b></div>
+        <div class="stat"><span class="muted small">Lowest free memory</span><b>${test.lowestFreePercent != null ? test.lowestFreePercent + '%' : '–'}</b><span class="muted small">${escapeHtml(test.memoryKind || 'system memory')} ${test.wiredGB != null ? gb(test.wiredGB) : '–'}</span></div>
+      </div>
+      <p class="muted small" style="margin:8px 0 0">Finished ${test.finishedAt}.</p>`;
+  }
+
+  // Command preview
+  const command = ['--model', model?.path || '(missing GGUF)', '--alias', state.connection.modelId, '--port', new URL(state.connection.url).port, '--gpu-layers', state.hardware.gpuLayers, '-c', String(draft.contextTokens), ...(draft.vision && model?.projectorPath ? ['--mmproj', model.projectorPath] : []),
+                   ...(draft.ssdOffload ? ['--load-mode', 'mmap', '--lazy-mode', 'on', '-ot', 'per_layer_token_embd=CPU'] : []),
+                   ...(draft.compressedCache ? ['-ctk', 'q8_0', '-ctv', 'q8_0'] : []),
+                   ...(draft.cpuExpertLayers > 0 ? ['--n-cpu-moe', String(draft.cpuExpertLayers)] : [])];
+  $('commandPreview').textContent = command.join(' ');
+}
+
+async function post(path, body) {
+  const response = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Qwen4-Mod': '1' }, body: JSON.stringify(body || {}) });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || 'Request failed.');
+  return data;
+}
+
+function changedDraft() {
+  if (!selectedModel()?.visionAvailable) draft.vision = false;
+  const matching = Object.entries(state.presets).find(([, preset]) => sameSettings(preset, draft));
+  draft.preset = matching ? matching[0] : 'custom';
+  render();
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => post('/api/save', draft).catch(showError), 400);
+}
+
+async function refresh() {
+  try {
+    const response = await fetch('/api/state', {cache:'no-store'});
+    if (!response.ok) throw new Error('Dashboard state is unavailable.');
+    state = await response.json();
+    $('liveMemoryLabel').textContent = 'System memory · live';
+    if (!draft) {
+      draft = { ...state.settings };
+      if (!draft.modelKey && state.models.length) draft.modelKey = state.models[0].key;
+    } else if (!draft.modelKey && state.models.length) {
+      draft.modelKey = state.models[0].key;
+      draft.vision = true;
+    }
+    if (!selectedModel()?.visionAvailable) draft.vision = false;
+    if (state.memory.freePercent != null) {
+      freeHistory.push(state.memory.freePercent);
+      if (freeHistory.length > 45) freeHistory.shift();
+    }
+    render();
+    drawTrend();
+    // Loading a model with another context changes what agents should be told: check their configurations again.
+    if ($('agentSync').open && profileReport && !profilesBusy &&
+        profileReport.contextTokens !== state.connection.agentContextTokens) refreshAgentProfiles();
+    $('openSetup').disabled = false;
+    if (!setupPrompted && !state.settings.onboardingComplete) openSetupGuide();
+    if ($('setupDialog').open) renderSetupGuide();
+  } catch (error) {
+    $('statusPill').className = 'pill error';
+    $('statusPill').textContent = 'Page server stopped';
+    $('liveMemoryLabel').textContent = 'System memory · last reading';
+    $('statusMessage').textContent = 'Start the dashboard from your terminal.';
+  }
+}
+
+$('expertsSlider').oninput = (event) => { draft.cpuExpertLayers = Number(event.target.value); changedDraft(); };
+$('contextSlider').oninput = (event) => { draft.contextTokens = CONTEXT_STEPS[Number(event.target.value)]; changedDraft(); };
+$('cacheToggle').onchange = (event) => { draft.compressedCache = event.target.checked; changedDraft(); };
+$('visionToggle').onchange = (event) => { draft.vision = event.target.checked; changedDraft(); };
+$('ssdToggle').onchange = (event) => { draft.ssdOffload = event.target.checked; changedDraft(); };
+$('guardToggle').onchange = (event) => { draft.memoryGuard = event.target.checked; changedDraft(); };
+$('copyWorkingRules').onclick = async () => {
+  const button = $('copyWorkingRules');
+  try {
+    await navigator.clipboard.writeText(state.connection.workingRules);
+    button.textContent = 'Copied';
+  } catch {
+    $('workingRules').select();
+    button.textContent = 'Press Cmd/Ctrl+C to copy';
+  }
+  setTimeout(() => { button.textContent = 'Copy working rules'; }, 1800);
+};
+$('syncAgentsToggle').onchange = (event) => { draft.syncAgents = event.target.checked; changedDraft(); };
+
+function showError(error) {
+  $('statusMessage').textContent = error.message;
+  $('clientMessage').hidden = false;
+  $('clientMessage').textContent = error.message;
+}
+
+function setTrackPart(id, amount, total) {
+  const percent = total > 0 ? Math.min(100, Math.max(0, 100 * amount / total)) : 0;
+  $(id).style.setProperty('--part', `${percent}%`);
+}
+
+function renderMemoryVisuals(memory, model) {
+  const available = Math.max(0, memory.totalGB - memory.usedGB);
+  const pressure = memory.freePercent != null && memory.freePercent <= state.guardFreePercent;
+  $('liveMemoryUsed').textContent = gb(memory.usedGB);
+  $('liveMemoryAvailable').textContent = $('forecastLeft').textContent = gb(available);
+  $('liveFree').textContent = memory.freePercent == null ? '–' : `${memory.freePercent}% free`;
+  $('liveFree').style.color = pressure ? 'var(--amber)' : '';
+  $('liveMemoryTrack').toggleAttribute('data-pressure', pressure);
+  setTrackPart('liveMemoryUsedBar', memory.usedGB, memory.totalGB);
+  setTrackPart('liveMemoryFreeBar', available, memory.totalGB);
+
+  $('expertPlacement').hidden = !model;
+  $('cpuLayersCount').textContent = draft.cpuExpertLayers;
+  $('otherLayersCount').textContent = LAYERS - draft.cpuExpertLayers;
+  setTrackPart('cpuLayersBar', draft.cpuExpertLayers, LAYERS);
+  setTrackPart('otherLayersBar', LAYERS - draft.cpuExpertLayers, LAYERS);
+
+  const family = model && modelFamily(model.file);
+  const hasEstimate = state.hardware.appleSilicon && state.hardware.gpuLayers === 'auto' &&
+    family?.[1] === '35' && family?.[2] === '3';
+  const context = hasEstimate ? contextLockedGB(draft) : 0;
+  const estimate = hasEstimate ? qwenLockedGB(draft) : 0;
+  $('gpuBreakdown').hidden = !hasEstimate;
+  $('forecastLocked').textContent = hasEstimate ? gb(estimate) : '–';
+  $('contextImpact').textContent = hasEstimate ? `Est. context memory: ${gb(context)}` : '';
+  $('forecastDelta').textContent = hasEstimate
+    ? '35B A3B estimate on Apple Silicon. CPU memory and other apps are outside this GPU estimate.'
+    : 'GPU estimate unavailable for this model or backend.';
+  if (!hasEstimate) return;
+
+  const weights = estimate - context;
+  const overflow = estimate - memory.totalGB;
+  $('gpuCapacity').textContent = gb(memory.totalGB);
+  $('gpuWeightsCount').textContent = gb(weights);
+  $('gpuContextCount').textContent = gb(context);
+  setTrackPart('gpuWeightsBar', weights, memory.totalGB);
+  setTrackPart('gpuContextBar', Math.min(context, Math.max(0, memory.totalGB - weights)), memory.totalGB);
+  $('gpuMemoryTrack').toggleAttribute('data-overflow', overflow > 0);
+  $('capacityAlert').hidden = overflow <= 0;
+  $('capacityAlert').textContent = overflow > 0 ? `Estimate exceeds total memory by ${gb(overflow)}.` : '';
+}
+
+function drawTrend() {
+  const chart = $('trend');
+  const ratio = window.devicePixelRatio || 1;
+  const width = chart.clientWidth;
+  const height = chart.clientHeight;
+  chart.width = width * ratio;
+  chart.height = height * ratio;
+  const ctx = chart.getContext('2d');
+  ctx.scale(ratio, ratio);
+  if (!freeHistory.length || !width) return;
+  const color = state.memory.freePercent <= state.guardFreePercent ? '#ffcf88' : '#68f7ba';
+  const lastX = width - 4;
+  const plotY = (percent) => height - 4 - percent / 100 * (height - 8);
+  const points = freeHistory.length === 1 ? [freeHistory[0], freeHistory[0]] : freeHistory;
+  ctx.beginPath();
+  points.forEach((value, index) => {
+    const x = index * lastX / (points.length - 1);
+    const y = plotY(value);
+    if (index === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  });
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.lineTo(lastX, height);
+  ctx.lineTo(0, height);
+  ctx.closePath();
+  const fill = ctx.createLinearGradient(0, 0, 0, height);
+  fill.addColorStop(0, color + '66');
+  fill.addColorStop(1, color + '0a');
+  ctx.fillStyle = fill;
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(lastX, plotY(points.at(-1)), 2.5, 0, Math.PI * 2);
+  ctx.fillStyle = color;
+  ctx.fill();
+}
+
+function renderHardwareDetails() {
+  const hardware = state.hardware;
+  const labels = [hardware.identifier, `${hardware.cpuCores} CPU cores`];
+  if (hardware.gpuCores != null) labels.push(`${hardware.gpuCores} GPU cores`);
+  if ($('machineSpecs').dataset.specs === labels.join('|')) return;
+  $('machineSpecs').dataset.specs = labels.join('|');
+  $('machineSpecs').replaceChildren(...labels.map((label) => {
+    const chip = document.createElement('span');
+    chip.textContent = label;
+    return chip;
+  }));
+}
+
+function quantization(file) {
+  const quant = file.match(/(?:^|[-_])((?:IQ|Q)([1-8])_[A-Z0-9]+(?:_[A-Z0-9]+)?)(?=[-.]|$)/i);
+  return quant ? {code: quant[1].toUpperCase(), bits: Number(quant[2])} : null;
+}
+
+function quantLabel(file) {
+  const quant = quantization(file);
+  return quant ? `${quant.code} · ${quant.bits}-bit class` : '';
+}
+
+function quantTradeoff(file) {
+  const quant = quantization(file);
+  if (!quant) return '';
+  if (quant.bits <= 2) return 'Smallest memory footprint, with the largest risk of losing answer detail.';
+  if (quant.bits === 3) return 'More headroom than 4-bit weights, with some loss of answer quality.';
+  if (quant.bits === 4) return 'Middle ground between memory use and preserving answer quality.';
+  return 'Keeps more weight precision and uses more memory and disk space.';
+}
+
+function modelFamily(file) {
+  return file.match(/qwen[ ._-]?4[-_](\d+(?:\.\d+)?)B(?:[-_]A(\d+(?:\.\d+)?)B)?/i);
+}
+
+function parameterLabel(file) {
+  const model = modelFamily(file);
+  if (!model) return '';
+  return model[2] ? `${model[1]}B total · ${model[2]}B active` : `${model[1]}B parameters`;
+}
+
+function modelSpecs(file) {
+  return [parameterLabel(file), quantLabel(file)].filter(Boolean).join(' · ');
+}
+
+function renderInventory() {
+  const inventory = $('inventory');
+  const installed = state.installed;
+  const ready = state.server.phase === 'ready';
+  const active = state.server.activeModel;
+  const activeVision = state.server.runningSettings?.vision;
+  const key = JSON.stringify([installed, state.server.phase, state.server.running, active?.key, activeVision, knownDownloads.size]);
+  if (inventory.dataset.key === key) return;
+  inventory.dataset.key = key;
+  inventory.replaceChildren();
+  $('installedCount').textContent = `· ${installed.length}`;
+  if (!installed.length) {
+    inventory.textContent = 'No Qwen4 GGUF files found.';
+    return;
+  }
+  for (const model of installed) {
+    const row = document.createElement('div');
+    row.className = 'inventory-row';
+    const info = document.createElement('div');
+    const name = document.createElement('strong');
+    name.textContent = model.file;
+    const detail = document.createElement('small');
+    detail.textContent = `${(model.bytes / gib).toFixed(1)} GiB · ${model.location}`;
+    const specs = document.createElement('small');
+    specs.textContent = modelSpecs(model.file);
+    info.append(name, specs, detail);
+    const badge = document.createElement('span');
+    const loaded = ready && (active?.fileIds.includes(model.id) || (activeVision && active?.projectorId === model.id));
+    badge.className = 'pill' + (loaded ? ' ready status-dot' : '');
+    badge.textContent = loaded ? 'Loaded' : model.configured ? 'Original model' :
+      model.vision ? 'Vision projector' : model.auxiliary ? 'Draft model' : model.shard ? 'Model shard' : 'On disk';
+    const actions = document.createElement('div');
+    actions.className = 'file-actions';
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'danger';
+    remove.textContent = 'Delete';
+    remove.setAttribute('aria-label', 'Delete ' + model.file);
+    const locked = state.server.phase === 'starting' || (state.server.running && (model.required || active?.fileIds.includes(model.id) || active?.projectorId === model.id || !active));
+    remove.disabled = model.linked || locked;
+    if (model.linked) remove.title = 'Manage this linked file in Finder.';
+    else if (locked) remove.title = 'Unload Qwen4 to delete this file.';
+    remove.onclick = () => openDeleteDialog(model);
+    actions.append(badge);
+    const source = knownDownloads.get(downloadKey(model));
+    if (source) actions.append(copyLinkButton(source));
+    actions.append(remove);
+    row.append(info, actions);
+    inventory.append(row);
+  }
+}
+
+function downloadKey(model) {
+  return `${model.file.toLowerCase()}:${model.bytes}`;
+}
+
+function renderConfiguredDownload() {
+  const target = $('configuredDownload');
+  const selection = selectedModel();
+  const model = selection && knownDownloads.get(downloadKey(selection));
+  $('modelFooter').hidden = !model && !state.server.running;
+  if (target.dataset.url === (model?.url || '')) return;
+  target.dataset.url = model?.url || '';
+  target.replaceChildren();
+  if (model) target.append(copyLinkButton(model));
+}
+
+function copyLinkButton(model) {
+  const links = document.createElement('button');
+  links.type = 'button';
+  links.textContent = model.parts > 1 ? 'Copy links' : 'Copy link';
+  links.title = 'Copy direct Hugging Face URL for FDM';
+  links.onclick = () => copyDownloadLinks(model, links);
+  return links;
+}
+
+function downloadActions(model) {
+  const download = document.createElement('button');
+  download.type = 'button';
+  download.className = 'primary';
+  download.dataset.downloadModel = JSON.stringify([model.repo, model.file]);
+  download.dataset.installed = String(Boolean(model.installed));
+  download.onclick = async () => {
+    download.dataset.queueing = 'true';
+    updateDownloadButton(download);
+    try {
+      await post('/api/downloads', {action: 'add', repo: model.repo, file: model.file});
+      await refreshDownloads();
+      $('downloadMessage').textContent = 'Added to Downloads.';
+      if ($('setupDialog').open) $('setupError').textContent = 'Added to Downloads. You can finish setup while it runs.';
+    } catch (error) {
+      $('downloadMessage').textContent = error.message;
+      if ($('setupDialog').open) $('setupError').textContent = error.message;
+      else showError(error);
+    } finally {
+      delete download.dataset.queueing;
+      updateDownloadButton(download);
+    }
+  };
+  updateDownloadButton(download);
+  const source = document.createElement('a');
+  source.className = 'button';
+  source.href = model.parts > 1 ? model.url : model.repoUrl;
+  source.target = '_blank';
+  source.rel = 'noopener';
+  source.textContent = 'Hugging Face ↗';
+  const actions = document.createElement('div');
+  actions.className = 'file-actions';
+  actions.append(download, source, copyLinkButton(model));
+  return actions;
+}
+
+function updateDownloadButton(button) {
+  const [repo, file] = JSON.parse(button.dataset.downloadModel);
+  const job = downloadState.jobs.find((item) => item.repo === repo && item.file === file);
+  const installed = button.dataset.installed === 'true';
+  const queueing = button.dataset.queueing === 'true';
+  button.disabled = Boolean(job) || installed || queueing;
+  button.textContent = installed ? 'Installed' : job ? 'In Downloads' : queueing ? 'Queueing…' : 'Download ↓';
+}
+
+function renderDownloads() {
+  const target = $('downloadJobs');
+  const jobs = downloadState.jobs;
+  const key = JSON.stringify(jobs.map(({id, status, error}) => [id, status, error]));
+  if (target.dataset.key !== key) {
+    target.dataset.key = key;
+    target.replaceChildren();
+    if (!jobs.length) target.textContent = 'No downloads. Choose a Qwen4 variant in Hugging Face discovery.';
+    for (const job of jobs) {
+      const row = document.createElement('div');
+      row.className = 'download-job';
+      row.dataset.job = job.id;
+      const title = document.createElement('strong');
+      title.textContent = job.file;
+      const info = document.createElement('p');
+      info.className = 'muted small';
+      const progress = document.createElement('progress');
+      progress.max = job.bytes;
+      progress.setAttribute('aria-label', `Progress for ${job.file}`);
+      const error = document.createElement('p');
+      error.className = 'muted small';
+      error.textContent = job.error;
+      error.hidden = !job.error;
+      const actions = document.createElement('div');
+      actions.className = 'file-actions';
+      const addAction = (label, action) => {
+        const control = document.createElement('button');
+        control.type = 'button';
+        control.textContent = label;
+        if (action === 'delete') control.className = 'danger';
+        control.onclick = () => changeDownload(job, action, control);
+        actions.append(control);
+      };
+      if (['queued', 'downloading', 'verifying'].includes(job.status)) addAction('Pause', 'pause');
+      if (['paused', 'error'].includes(job.status)) addAction('Resume', 'resume');
+      if (!['downloading', 'verifying', 'pausing'].includes(job.status)) addAction('Delete', 'delete');
+      row.append(title, progress, info, error, actions);
+      target.append(row);
+    }
+  }
+  for (const job of jobs) {
+    const row = target.querySelector(`[data-job="${job.id}"]`);
+    row.querySelector('progress').value = job.received;
+    const percent = job.bytes ? Math.floor(job.received / job.bytes * 100) : 0;
+    const label = `${job.status[0].toUpperCase() + job.status.slice(1)} · ${percent}% · ${gb(job.received / gib)} of ${gb(job.bytes / gib)} · ${job.parts} file${job.parts === 1 ? '' : 's'}`;
+    const info = row.querySelector('p');
+    if (info.textContent !== label) info.textContent = label;
+  }
+  $('hfTokenStatus').textContent = downloadState.tokenSet ? 'Read token is set for this session.' : 'No token set.';
+  document.querySelectorAll('[data-download-model]').forEach(updateDownloadButton);
+}
+
+async function refreshDownloads() {
+  try {
+    const response = await fetch('/api/downloads', {cache:'no-store'});
+    if (!response.ok) return;
+    downloadState = await response.json();
+    renderDownloads();
+  } catch {
+    // The next poll can recover from a temporarily unavailable dashboard.
+  }
+}
+
+async function changeDownload(job, action, button) {
+  if (action === 'delete' && !confirm(`Permanently delete ${job.file} and its downloaded files? This cannot be undone.`)) return;
+  button.disabled = true;
+  try {
+    await post('/api/downloads', {id: job.id, action, confirmation: action === 'delete' ? 'permanently-delete' : undefined});
+    $('downloadMessage').textContent = action === 'delete' ? 'Download deleted.' : '';
+    await refreshDownloads();
+    refresh();
+  } catch (error) {
+    $('downloadMessage').textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function setHubToken(token) {
+  try {
+    await post('/api/hf-token', {token});
+    $('hfToken').value = '';
+    $('downloadMessage').textContent = token ? 'Hugging Face token set for this session.' : 'Hugging Face token cleared.';
+    await refreshDownloads();
+    if (!repositorySwitching) loadModels({refresh: true});
+  } catch (error) {
+    $('downloadMessage').textContent = error.message;
+  }
+}
+$('hfTokenForm').onsubmit = (event) => {
+  event.preventDefault();
+  setHubToken($('hfToken').value.trim());
+};
+$('clearHfToken').onclick = () => setHubToken('');
+function updateRepoField() {
+  const custom = $('hfSource').value === 'custom';
+  $('hfRepoField').hidden = !custom;
+  $('hfRepo').required = custom;
+}
+function showRepositoryChoice(repository) {
+  const select = $('hfSource');
+  select.value = [...select.options].some((option) => option.value === repository) ? repository : 'custom';
+  $('hfRepo').value = select.value === 'custom' ? repository : '';
+  updateRepoField();
+}
+$('hfSource').onchange = () => {
+  updateRepoField();
+  if (!$('hfRepoField').hidden) $('hfRepo').focus();
+};
+$('hfRepoForm').onsubmit = async (event) => {
+  event.preventDefault();
+  if (repositorySwitching) return;
+  const source = $('hfSource').value;
+  const repository = source === 'custom' ? $('hfRepo').value.trim() : source;
+  if (!repository) return;
+  repositorySwitching = true;
+  $('browseRepository').disabled = true;
+  $('hfSource').disabled = true;
+  $('hfRepo').disabled = true;
+  try {
+    await loadModels({repository, save: true});
+  } finally {
+    repositorySwitching = false;
+    $('browseRepository').disabled = false;
+    $('hfSource').disabled = false;
+    $('hfRepo').disabled = false;
+  }
+};
+
+function recommendationRow(model) {
+  const row = document.createElement('div');
+  row.className = 'fit-row';
+  const name = document.createElement('div');
+  const repo = document.createElement('a');
+  repo.href = model.repoUrl;
+  repo.target = '_blank';
+  repo.rel = 'noopener';
+  repo.textContent = model.repo;
+  const file = document.createElement('small');
+  file.textContent = `${model.file} · ${model.size.toFixed(1)} GiB${model.parts > 1 ? ` across ${model.parts} files` : ''}`;
+  const specs = document.createElement('span');
+  specs.className = 'quant-chip';
+  specs.textContent = modelSpecs(model.file);
+  name.append(repo, file, specs);
+  const fit = document.createElement('span');
+  fit.className = 'fit pill status-dot ' + (model.fits ? 'ready' : 'loading');
+  fit.textContent = model.label;
+  row.append(name, fit, downloadActions(model));
+  return row;
+}
+
+function openDeleteDialog(model) {
+  selectedDeletion = model;
+  $('deletePath').textContent = `${model.location}/${model.file}`;
+  $('deleteImpact').textContent = model.required
+    ? 'This file belongs to the configured model. Replace it before loading that configuration again.'
+    : model.shard ? 'Deleting this shard leaves the split model incomplete.' : '';
+  $('deleteError').textContent = '';
+  $('deleteDialog').showModal();
+}
+
+$('confirmDelete').onclick = async () => {
+  const button = $('confirmDelete');
+  if (!selectedDeletion) return;
+  button.disabled = true;
+  try {
+    await post('/api/delete-model', {id: selectedDeletion.id, confirmation: 'permanently-delete'});
+    $('deleteDialog').close();
+    await refresh();
+  } catch (error) {
+    $('deleteError').textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+};
+
+async function copyDownloadLinks(model, button) {
+  const links = model.downloadUrls.join('\n');
+  const label = model.parts > 1 ? 'Copy links' : 'Copy link';
+  try {
+    await navigator.clipboard.writeText(links);
+    button.textContent = model.parts > 1 ? `Copied ${model.parts} links` : 'Link copied';
+    setTimeout(() => { button.textContent = label; }, 1600);
+    if (model.parts === 1) return;
+  } catch {
+    // The selectable links also work in browsers that restrict clipboard writes.
+  }
+  $('directLinks').value = links;
+  $('linksDialog').showModal();
+}
+
+$('copyDirectLinks').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText($('directLinks').value);
+    $('copyDirectLinks').textContent = 'Copied';
+  } catch {
+    $('directLinks').select();
+  }
+};
+$('linksDialog').addEventListener('close', () => { $('copyDirectLinks').textContent = 'Copy links'; });
+$('copyModelFolder').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText($('modelFolder').textContent);
+    $('copyModelFolder').textContent = 'Folder path copied';
+    setTimeout(() => { $('copyModelFolder').textContent = 'Copy folder path'; }, 1600);
+  } catch (error) { showError(error); }
+};
+
+function catalogFilters() {
+  return {
+    query: $('searchQuery').value.trim().toLowerCase(),
+    quant: $('quantFilter').value,
+    fit: $('fitFilter').value,
+    parts: $('partsFilter').value,
+    sort: $('modelSort').value,
+  };
+}
+
+function updateQuantOptions() {
+  const select = $('quantFilter');
+  const selected = select.value;
+  const quants = new Map();
+  for (const model of hubVariants) {
+    const quant = quantization(model.file);
+    if (quant) quants.set(quant.code, quant.bits);
+  }
+  const bitsGroup = document.createElement('optgroup');
+  bitsGroup.label = 'Bit class';
+  for (const bits of [...new Set(quants.values())].sort((a, b) => a - b)) {
+    bitsGroup.append(new Option(`${bits}-bit class`, `bits:${bits}`));
+  }
+  const exactGroup = document.createElement('optgroup');
+  exactGroup.label = 'Exact quantization';
+  for (const [code, bits] of [...quants].sort(([a, aBits], [b, bBits]) => aBits - bBits || a.localeCompare(b))) {
+    exactGroup.append(new Option(`${code} · ${bits}-bit`, code));
+  }
+  select.replaceChildren(new Option('All quantizations', ''), bitsGroup, exactGroup);
+  if ([...select.options].some((option) => option.value === selected)) select.value = selected;
+}
+
+function matchesCatalogFilters(model, filters) {
+  const text = `${model.file} ${model.repo} ${quantLabel(model.file)}`.toLowerCase();
+  if (filters.query && !filters.query.split(/\s+/).every((term) => text.includes(term))) return false;
+  if (filters.quant && ![model.quant?.code, `bits:${model.quant?.bits}`].includes(filters.quant)) return false;
+  if (filters.fit && !({
+    fits: model.fits,
+    tune: model.experimental,
+    installed: model.installed,
+    disk: !model.diskFits,
+  })[filters.fit]) return false;
+  return !filters.parts || (filters.parts === 'single' ? model.parts === 1 : model.parts > 1);
+}
+
+function sortCatalog(models, sort) {
+  switch (sort) {
+    case 'smallest': return models.sort((a, b) => a.size - b.size);
+    case 'largest': return models.sort((a, b) => b.size - a.size);
+    case 'bits': return models.sort((a, b) => (b.quant?.bits || 0) - (a.quant?.bits || 0) || a.size - b.size);
+    case 'publisher': return models.sort((a, b) => a.repo.localeCompare(b.repo) || a.size - b.size);
+    default: return models.sort((a, b) => Number(b.fits) - Number(a.fits) || Number(b.standard) - Number(a.standard) || a.size - b.size);
+  }
+}
+
+function catalogModelFit(model) {
+  const size = model.bytes / gib;
+  const installed = state.models.some((file) => downloadKey(file) === downloadKey(model));
+  const diskFits = installed || model.bytes <= state.hardware.diskFreeBytes;
+  const fits = size <= state.recommendationProfile.weightBudgetGiB && diskFits;
+  const experimental = !fits && diskFits && state.recommendationProfile.allowExperimental;
+  const label = installed ? 'On disk' : !diskFits ? 'Low disk space' :
+    fits ? 'Within budget' : experimental ? 'Experimental CPU / SSD' : 'Above system RAM';
+  return { ...model, size, fits, installed, diskFits, experimental, label, quant: quantization(model.file) };
+}
+
+function suggestedModels(models) {
+  const fitting = models.filter((model) => model.fits);
+  const standard = fitting.filter((model) => model.standard);
+  const candidates = standard.length ? standard : fitting;
+  const best = [...candidates].sort((a, b) => (b.quant?.bits || 0) - (a.quant?.bits || 0) || a.size - b.size)[0];
+  const experimental = !best ? models.find((model) => model.standard && model.experimental) ||
+    models.find((model) => model.experimental) : null;
+  return {best, lightest: candidates[0], experimental};
+}
+
+function renderRecommendations() {
+  const {weightBudgetGiB: budget, systemReserveGiB: osReserve, runtimeAllowanceGiB: runtimeReserve} = state.recommendationProfile;
+  const disk = Math.floor(state.hardware.diskFreeBytes / gib);
+  const pressure = state.memory.freePercent != null && state.memory.freePercent < 15;
+  $('fitBudget').textContent = `${budget} GiB estimated weight budget · ${osReserve} GiB reserved for the OS and apps · ${runtimeReserve} GiB runtime allowance · ${disk} GiB disk free`;
+  if (!hubVariants) return;
+
+  const filters = catalogFilters();
+  const browsing = Object.values(filters).some(Boolean);
+  $('clearModelFilters').disabled = !browsing;
+  const diskLimit = hubVariants.filter((model) => model.bytes <= state.hardware.diskFreeBytes).length;
+  const key = JSON.stringify([budget, diskLimit, pressure, state.models, filters]);
+  const results = $('hubResults');
+  if (results.dataset.key === key) return;
+  results.dataset.key = key;
+  const models = hubVariants.map(catalogModelFit);
+  const visible = models.filter((model) => matchesCatalogFilters(model, filters));
+  const count = browsing ? `${visible.length} of ${models.length} variants` : `${models.length} variants`;
+  if ($('filterCount').textContent !== count) $('filterCount').textContent = count;
+  if (browsing || !models.length) {
+    $('recommendation').hidden = true;
+    $('moreModels').hidden = true;
+    results.replaceChildren(...sortCatalog(visible, filters.sort).map(recommendationRow));
+    if (!visible.length) {
+      const message = document.createElement('p');
+      message.className = 'catalog-empty';
+      message.textContent = browsing ? 'No variants match these filters. Try a wider quant class or clear your filters.' : 'No Qwen4 variants were returned by Hugging Face.';
+      results.append(message);
+    }
+    return;
+  }
+  const {best, lightest, experimental} = suggestedModels(models);
+  const featured = new Set([best, lightest].filter(Boolean));
+  const summary = $('recommendation');
+  summary.hidden = !models.length;
+  summary.replaceChildren();
+  if (models.length) {
+    const title = document.createElement('strong');
+    title.textContent = best ? (pressure ? 'Best fit after freeing memory' : 'Suggested for this device') : 'No variant fits the estimated RAM budget';
+    const reason = document.createElement('p');
+    reason.className = 'small muted';
+    reason.textContent = best
+      ? `${quantLabel(best.file)} · ${best.size.toFixed(1)} of ${budget} GiB weight budget. ${quantTradeoff(best.file)}${pressure ? ' Free memory is currently low.' : ''}`
+      : 'The weight files exceed the estimated RAM budget. CPU offload moves weights to system RAM. SSD paging may help, but this machine still might not load the model.';
+    summary.append(title, reason);
+    if (best) {
+      const name = document.createElement('p');
+      name.className = 'small muted';
+      name.textContent = `${best.file} · ${best.parts > 1 ? `Save all ${best.parts} parts together` : 'Single GGUF file'}`;
+      summary.append(name, downloadActions(best));
+    }
+  }
+  const alternative = best ? (lightest === best ? null : lightest) : experimental;
+  if (alternative) featured.add(alternative);
+  results.replaceChildren(...(alternative ? [recommendationRow(alternative)] : []));
+  const remaining = models.filter((model) => !featured.has(model));
+  $('moreResults').replaceChildren(...remaining.map(recommendationRow));
+  $('moreModels').hidden = !remaining.length;
+  if (!featured.size) $('moreModels').open = true;
+}
+
+async function loadModels({repository = catalogRepo, refresh = false, save = false} = {}) {
+  catalogRequest?.abort();
+  const request = new AbortController();
+  catalogRequest = request;
+  const button = $('refreshCatalog');
+  const status = $('repoStatus');
+  button.disabled = true;
+  catalogProblem = '';
+  $('retrySetupCatalog').disabled = true;
+  status.textContent = 'Checking Hugging Face for Qwen4 files…';
+  try {
+    const query = new URLSearchParams({repository, refresh: refresh ? '1' : '0'});
+    const response = await fetch('/api/models?' + query, {signal: request.signal});
+    const data = await response.json();
+    if (request.signal.aborted) return;
+    if (!response.ok) throw new Error(data.error || 'Could not open the Hugging Face catalog.');
+    if (save) {
+      if (!data.models.length) throw new Error('This source returned no supported Qwen4 GGUF variants. Check the repository or choose a different one.');
+      await post('/api/catalog-preference', {repository: data.repository});
+      $('modelSearch').reset();
+    }
+    catalogRepo = data.repository;
+    if (save) showRepositoryChoice(catalogRepo);
+    hubVariants = data.models;
+    updateQuantOptions();
+    for (const model of hubVariants) {
+      knownDownloads.set(downloadKey(model), model);
+    }
+    renderInventory();
+    renderConfiguredDownload();
+    delete $('hubResults').dataset.key;
+    const source = data.source === 'fallback' ? ' · Using cached listings because refresh failed'
+      : data.source === 'cache' ? ' · Cached listings' : '';
+    const count = data.models.length;
+    status.textContent = '';
+    if (catalogRepo === 'all') {
+      status.append('Qwen4 catalog');
+    } else {
+      const link = document.createElement('a');
+      link.href = 'https://huggingface.co/' + catalogRepo;
+      link.target = '_blank';
+      link.rel = 'noopener';
+      link.textContent = catalogRepo + ' ↗';
+      status.append(link);
+    }
+    status.append(` · ${count} ${count === 1 ? 'variant' : 'variants'}${source}`);
+    renderRecommendations();
+  } catch (error) {
+    if (request.signal.aborted) return;
+    catalogProblem = error.message;
+    const retained = hubVariants && save ? ` Still showing ${catalogRepo === 'all' ? 'the Qwen4 catalog' : catalogRepo}.` : '';
+    status.textContent = error.message + retained;
+  } finally {
+    if (catalogRequest === request) {
+      catalogRequest = null;
+      button.disabled = false;
+      $('retrySetupCatalog').disabled = false;
+      if ($('setupDialog').open) renderSetupGuide();
+    }
+  }
+}
+
+function setupFacts(id, entries) {
+  const target = $(id);
+  const key = JSON.stringify(entries);
+  if (target.dataset.key === key) return;
+  target.dataset.key = key;
+  target.replaceChildren(...entries.map(([label, value]) => {
+    const item = document.createElement('div');
+    const title = document.createElement('dt');
+    const content = document.createElement('dd');
+    title.textContent = label;
+    content.textContent = value;
+    item.append(title, content);
+    return item;
+  }));
+}
+
+function renderSetupGuide() {
+  const hardware = state.hardware;
+  const profile = state.recommendationProfile;
+  const defaults = profile.settings;
+  const panels = ['setupHardware', 'setupDownloads', 'setupSettings'];
+  for (const [index, id] of panels.entries()) $(id).hidden = index !== setupStep;
+  document.querySelectorAll('.setup-progress li').forEach((item, index) => {
+    if (index === setupStep) item.setAttribute('aria-current', 'step');
+    else item.removeAttribute('aria-current');
+  });
+  $('setupBack').hidden = setupStep === 0;
+  $('setupNext').textContent = setupStep === 2 ? 'Apply suggested settings' : 'Continue';
+  if (setupStep === 0) {
+    const devices = hardware.accelerators.map((device) => `${device.name} · ${device.backend} (${device.memoryGiB} GiB)`);
+    setupFacts('setupSpecs', [
+      ['Operating system', `${hardware.identifier} · ${hardware.osVersion}`],
+      ['Processor', `${hardware.chip} · ${hardware.cpuCores ?? '–'} cores · ${hardware.logicalCores ?? '–'} threads`],
+      [hardware.appleSilicon ? 'Unified memory' : 'System RAM', gb(state.memory.totalGB)],
+      ['Free disk for models', gb(hardware.diskFreeBytes / gib)],
+      ['Runtime accelerator', devices.join(' / ') || 'No accelerator reported by the runtime'],
+    ]);
+    $('setupRuntime').textContent = state.connection.runtimeAvailable
+      ? `llama.cpp found · ${profile.mode} profile · GPU layer limit: ${hardware.gpuLayers}`
+      : 'Install a Qwen4-capable llama-server before loading. You can still browse models. Restart the dashboard after installing it.';
+  }
+  if (setupStep === 1) {
+    const budget = profile.weightBudgetGiB;
+    $('setupBudget').textContent = `${gb(budget)} estimated weight budget after reserving RAM for the OS and runtime. Fit also checks disk space.`;
+    $('setupPath').textContent = state.modelDirectory;
+    const models = (hubVariants || []).map(catalogModelFit);
+    const {best, lightest, experimental} = suggestedModels(models);
+    const target = $('setupResult');
+    const key = JSON.stringify([catalogProblem, !!hubVariants, best?.url, best?.installed, lightest?.url, lightest?.installed, experimental?.url, experimental?.installed]);
+    if (target.dataset.key !== key) {
+      target.dataset.key = key;
+      target.replaceChildren();
+      for (const model of new Set([best, lightest, experimental].filter(Boolean))) {
+        const card = document.createElement('div');
+        card.className = 'recommendation';
+        const title = document.createElement('strong');
+        title.textContent = model === experimental ? 'Experimental CPU / SSD option' : model === best ? 'Recommended quality and fit' : 'Smaller alternative';
+        const description = document.createElement('small');
+        description.textContent = `${model.file} · ${quantLabel(model.file)} · ${gb(model.size)} · ${model.installed ? 'On disk' : model.parts === 1 ? '1 file' : `${model.parts} files`}`;
+        const tradeoff = document.createElement('small');
+        tradeoff.textContent = model.experimental
+          ? 'Fits available disk. Try maximum CPU expert offload, SSD-backed Engram, and short context. Inference on this RAM capacity is unverified.'
+          : quantTradeoff(model.file);
+        card.append(title, description, tradeoff, downloadActions(model));
+        target.append(card);
+      }
+      if (!best && !experimental) {
+        const message = document.createElement('p');
+        message.className = 'catalog-empty';
+        message.textContent = catalogProblem || (hubVariants
+          ? 'No Qwen4 variant fits the detected RAM and disk budget. You can continue setup or inspect the full catalog.'
+          : 'Checking Hugging Face for Qwen4 variants…');
+        target.append(message);
+      }
+    }
+  }
+  if (setupStep === 2) {
+    setupFacts('setupProfile', [
+      ['Execution', profile.mode],
+      ['Context', `${contextLabel(defaults.contextTokens)} tokens`],
+      ['CPU expert layers', `${defaults.cpuExpertLayers} / ${LAYERS}`],
+      ['Memory settings', '8-bit cache · Memory guard on' + (defaults.ssdOffload ? ' · SSD-backed Engram' : '')],
+    ]);
+    const list = $('setupModel');
+    const key = JSON.stringify(state.models.map(({key, file}) => [key, file]));
+    if (list.dataset.options !== key) {
+      const selected = list.value || draft.modelKey;
+      list.dataset.options = key;
+      list.replaceChildren(new Option('Choose after downloading', ''),
+        ...state.models.map((model) => new Option(model.file.replace(/\.gguf$/, ''), model.key)));
+      list.value = state.models.some((model) => model.key === selected) ? selected : '';
+    }
+  }
+}
+
+function openSetupGuide() {
+  setupPrompted = true;
+  setupStep = 0;
+  $('setupError').textContent = '';
+  delete $('setupModel').dataset.options;
+  $('setupModel').replaceChildren();
+  renderSetupGuide();
+  $('setupDialog').showModal();
+  $('setupTitle').focus();
+}
+
+async function finishSetup(apply) {
+  const navigation = ['setupNext', 'setupBack', 'skipSetup'];
+  navigation.forEach((id) => { $(id).disabled = true; });
+  $('setupError').textContent = '';
+  const next = { ...draft, onboardingComplete: true };
+  if (apply) {
+    Object.assign(next, state.recommendationProfile.settings);
+    next.modelKey = $('setupModel').value;
+    next.vision = next.vision && state.models.some((model) => model.key === next.modelKey && model.visionAvailable);
+  }
+  clearTimeout(saveTimer);
+  try {
+    const response = await post('/api/save', next);
+    draft = response.settings;
+    render();
+    $('setupDialog').close();
+  } catch (error) {
+    $('setupError').textContent = error.message;
+  } finally {
+    navigation.forEach((id) => { $(id).disabled = false; });
+  }
+}
+
+$('openSetup').onclick = () => { if (state) openSetupGuide(); };
+$('skipSetup').onclick = () => finishSetup(false);
+$('setupBack').onclick = () => { setupStep--; renderSetupGuide(); };
+$('setupNext').onclick = () => {
+  if (setupStep === 2) finishSetup(true);
+  else { setupStep++; renderSetupGuide(); }
+};
+$('retrySetupCatalog').onclick = () => loadModels({refresh: true});
+$('setupCopyPath').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(state.modelDirectory);
+    $('setupCopyPath').textContent = 'Folder path copied';
+    setTimeout(() => { $('setupCopyPath').textContent = 'Copy folder path'; }, 1600);
+  } catch {
+    $('setupError').textContent = 'Copy the folder path shown above.';
+  }
+};
+
+$('modelSearch').onsubmit = (event) => event.preventDefault();
+$('searchQuery').addEventListener('input', () => { if (state) renderRecommendations(); });
+for (const id of ['quantFilter', 'fitFilter', 'partsFilter', 'modelSort']) {
+  $(id).addEventListener('change', () => { if (state) renderRecommendations(); });
+}
+$('modelSearch').addEventListener('reset', () => {
+  requestAnimationFrame(() => { if (state) renderRecommendations(); });
+});
+$('refreshCatalog').onclick = () => { if (state) loadModels({refresh: true}); };
+function syncNavigation() {
+  const current = location.hash || '#overview';
+  document.querySelectorAll('.rail nav a').forEach((link) => {
+    if (link.hash === current) link.setAttribute('aria-current', 'location');
+    else link.removeAttribute('aria-current');
+  });
+}
+syncNavigation();
+window.addEventListener('hashchange', syncNavigation);
+const AGENT_API_FORMATS = {
+  chat: {label: 'OpenAI-compatible Chat Completions', path: '/v1/chat/completions', base: '/v1'},
+  responses: {label: 'OpenAI-compatible Responses', path: '/v1/responses', base: '/v1'},
+  messages: {label: 'Anthropic-compatible Messages', path: '/v1/messages', base: ''},
+};
+
+function agentConnectionDetails(connection, running, format) {
+  const api = AGENT_API_FORMATS[format] || AGENT_API_FORMATS.chat;
+  const fields = [
+    'Configure a custom local model provider for Qwen 4 Mod.',
+    `API format: ${api.label}`,
+    `Base URL: ${connection.url}${api.base}`,
+    `Full endpoint: ${connection.url}${api.path}`,
+    `Model ID: ${connection.modelId}`,
+    'API key: leave blank, or use local if the client requires a placeholder.',
+  ];
+  if (running?.contextTokens) {
+    const context = running.contextTokens;
+    fields.push(`Context window: ${context} tokens. Set the client to this exact value, not a larger default.`);
+    fields.push(`Reply limit: ${Math.max(2048, Math.min(16384, Math.floor(context / 4)))} tokens`);
+    fields.push(`Auto-compact or summarize history at about ${Math.floor(context * 0.75)} tokens, if the client supports it.`);
+  }
+  if (running) fields.push(`Image input: ${running.vision ? 'enabled on the model' : 'off'}`);
+  fields.push('Run the client on the same computer. Load the model in Qwen 4 Mod before connecting.');
+  fields.push('For long tasks, ask the agent to keep a checklist in PROGRESS.md and write large files in parts of about 200 lines.');
+  return fields.join('\n');
+}
+
+function renderAgentConnection() {
+  const format = $('agentApiFormat').value;
+  const running = state.server.phase === 'ready' ? state.server.runningSettings : null;
+  const details = agentConnectionDetails(state.connection, running, format);
+  const preview = $('agentApiDetails');
+  if (preview.value !== details) preview.value = details;
+  $('copyAgentDetails').disabled = false;
+}
+
+let lastPort;
+let portSaving = false;
+let profileReport;
+let profilesBusy = false;
+const uncheckedAgents = new Set();
+
+function renderPortSetting() {
+  const {port, previousPort} = state.connection;
+  const changed = lastPort !== port;
+  if (changed) {
+    $('apiPort').value = port;
+    lastPort = port;
+    if ($('agentSync').open && !portSaving) refreshAgentProfiles();
+  }
+  const running = state.server.running || state.server.phase === 'starting';
+  $('apiPort').disabled = running || portSaving;
+  $('saveApiPort').disabled = running || portSaving || !$('apiPort').validity.valid || $('apiPort').valueAsNumber === port;
+  $('apiPortHelp').textContent = running ? 'Unload the current model before changing its inference port.'
+    : `Dashboard port ${state.connection.dashboardPort} stays the same.`;
+  $('portNotice').hidden = previousPort == null;
+  $('portNotice').textContent = previousPort == null ? '' :
+    `API port changed from ${previousPort} to ${port}. Update your agent configurations below, then restart any agents using the old address. Copy the new API details for any other client.`;
+}
+
+$('apiPort').oninput = () => { if (state) renderPortSetting(); };
+$('apiPortForm').onsubmit = async (event) => {
+  event.preventDefault();
+  if (!state || portSaving) return;
+  const port = $('apiPort').valueAsNumber;
+  const message = $('portMessage');
+  portSaving = true;
+  message.hidden = true;
+  renderPortSetting();
+  try {
+    const result = await post('/api/connection', {port});
+    state.connection = result.connection;
+    render();
+    $('agentSync').open = true;
+  } catch (error) {
+    message.textContent = error.message;
+    message.hidden = false;
+  } finally {
+    portSaving = false;
+    renderPortSetting();
+    if ($('agentSync').open) refreshAgentProfiles();
+  }
+};
+
+function renderAgentProfiles() {
+  const selected = profileReport?.agents.filter((agent) => !uncheckedAgents.has(agent.id)) || [];
+  for (const [id, action] of [['addAgentConfigs', 'add'], ['updateAgentConfigs', 'update']]) {
+    $(id).disabled = profilesBusy || profileReport?.port !== state?.connection.port ||
+      profileReport?.contextTokens !== state?.connection.agentContextTokens ||
+      !selected.some((agent) => agent.files.some((file) => file.status === action));
+  }
+  $('scanAgentConfigs').disabled = profilesBusy;
+}
+
+function showAgentProfiles(report) {
+  profileReport = report;
+  const rows = report.agents.map((agent) => {
+    const row = document.createElement('div');
+    row.className = 'sync-agent';
+    const label = document.createElement('label');
+    const checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+    checkbox.checked = !uncheckedAgents.has(agent.id);
+    checkbox.onchange = () => {
+      if (checkbox.checked) uncheckedAgents.delete(agent.id);
+      else uncheckedAgents.add(agent.id);
+      renderAgentProfiles();
+    };
+    label.append(checkbox, agent.name);
+    const status = document.createElement('span');
+    status.className = 'small muted';
+    const changes = [];
+    if (agent.files.some((file) => file.status === 'add')) changes.push('Can add');
+    if (agent.files.some((file) => file.status === 'update')) changes.push('Update available');
+    if (agent.changed) changes.push('Saved');
+    if (agent.errors.length) changes.push('Needs review');
+    status.textContent = changes.join(' · ') || 'Up to date';
+    if (!changes.length || agent.changed) status.classList.add('changed');
+    row.append(label, status);
+    if (agent.errors.length || agent.files.length) {
+      const paths = document.createElement('details');
+      paths.className = 'sync-paths small muted';
+      const summary = document.createElement('summary');
+      summary.textContent = agent.errors.length ? 'Configuration details and errors' : 'Configuration files';
+      paths.open = !!agent.errors.length;
+      paths.append(summary);
+      for (const item of [...agent.errors, ...agent.files.map((file) => file.path)]) {
+        const line = document.createElement('div');
+        line.textContent = item;
+        paths.append(line);
+      }
+      row.append(paths);
+    }
+    if (agent.files[0]?.status === 'current' && !agent.errors.length) {
+      const launch = document.createElement('div');
+      launch.className = 'sync-command small';
+      const text = document.createElement('code');
+      text.textContent = agent.command;
+      const copy = document.createElement('button');
+      copy.type = 'button';
+      copy.textContent = 'Copy command';
+      copy.onclick = () => copyClientValue(agent.command, agent.name + ' command');
+      launch.append(text, copy);
+      row.append(launch);
+    }
+    return row;
+  });
+  $('agentProfiles').replaceChildren(...rows);
+  renderAgentProfiles();
+}
+
+async function refreshAgentProfiles(action) {
+  if (!state || profilesBusy) return;
+  const message = $('agentSyncMessage');
+  profilesBusy = true;
+  let loaded = false;
+  renderAgentProfiles();
+  message.textContent = action ? 'Saving selected configurations…' : 'Checking local configuration files…';
+  try {
+    let report;
+    if (action) {
+      const agents = profileReport.agents.filter((agent) => !uncheckedAgents.has(agent.id)).map((agent) => agent.id);
+      const port = profileReport.port;
+      const contextTokens = profileReport.contextTokens;
+      if (!confirm(`${action === 'add' ? 'Add missing' : 'Update existing'} Qwen 4 Mod configurations for the selected agents at port ${port}?`)) {
+        message.textContent = '';
+        return;
+      }
+      report = await post('/api/agent-configs', {action, agents, port, contextTokens});
+    } else {
+      const response = await fetch('/api/agent-configs');
+      if (!response.ok) throw new Error('Could not read local agent configurations.');
+      report = await response.json();
+    }
+    showAgentProfiles(report);
+    loaded = true;
+    const changed = report.agents.reduce((count, agent) => count + agent.changed, 0);
+    const errors = report.agents.filter((agent) => agent.errors.length).length;
+    message.textContent = [
+      action ? (changed ? `Saved ${changed} configuration ${changed === 1 ? 'file' : 'files'}. Restart an open agent to use the latest settings.`
+        : 'No configuration files changed.') : `Checked against API port ${report.port} and a ${contextLabel(report.contextTokens)}-token context.`,
+      report.agents.some((agent) => agent.files.some((file) => file.status === 'update'))
+        ? 'Update the selected agents so they compact their history before the context fills.' : '',
+      errors ? 'Review the flagged profiles below.' : '',
+    ].filter(Boolean).join(' ');
+  } catch (error) {
+    message.textContent = error.message;
+  } finally {
+    profilesBusy = false;
+    renderAgentProfiles();
+    if (loaded && (profileReport.port !== state.connection.port ||
+        profileReport.contextTokens !== state.connection.agentContextTokens)) refreshAgentProfiles();
+  }
+}
+
+$('agentSync').ontoggle = () => { if ($('agentSync').open) refreshAgentProfiles(); };
+$('scanAgentConfigs').onclick = () => refreshAgentProfiles();
+$('addAgentConfigs').onclick = () => refreshAgentProfiles('add');
+$('updateAgentConfigs').onclick = () => refreshAgentProfiles('update');
+
+$('agentApiFormat').onchange = () => { if (state) renderAgentConnection(); };
+$('copyAgentDetails').onclick = async () => {
+  const preview = $('agentApiDetails');
+  try {
+    await navigator.clipboard.writeText(preview.value);
+    $('clientMessage').hidden = false;
+    $('clientMessage').textContent = 'Coding agent API details copied.';
+  } catch {
+    preview.focus();
+    preview.select();
+    $('clientMessage').hidden = false;
+    $('clientMessage').textContent = 'The details are selected. Use your keyboard shortcut to copy.';
+  }
+};
+
+async function copyClientValue(value, label) {
+  if (!value) return;
+  try {
+    await navigator.clipboard.writeText(value);
+    $('clientMessage').hidden = false;
+    $('clientMessage').textContent = `${label} copied.`;
+  } catch {
+    showError(new Error(`Clipboard unavailable. Copy this value manually: ${value}`));
+  }
+}
+$('copyEndpoint').onclick = () => copyClientValue(state && state.connection.url + '/v1', 'API URL');
+$('copyClientUrl').onclick = () => {
+  const format = AGENT_API_FORMATS[$('agentApiFormat').value];
+  copyClientValue(state && state.connection.url + format.base, 'Base URL');
+};
+$('copyModelId').onclick = () => copyClientValue(state?.connection.modelId, 'Model ID');
+$('copyClientCommand').onclick = () => copyClientValue($('clientCommand').textContent, 'Command');
+$('modelSelect').onchange = () => {
+  const previouslySupportedVision = selectedModel()?.visionAvailable;
+  draft.modelKey = $('modelSelect').value;
+  const model = selectedModel();
+  if (model?.visionAvailable && !previouslySupportedVision) draft.vision = true;
+  if (model) {
+    draft.contextTokens = Math.min(draft.contextTokens, 8192);
+    draft.cpuExpertLayers = Math.max(draft.cpuExpertLayers, 20);
+    draft.compressedCache = true;
+  }
+  changedDraft();
+};
+$('resetDraft').onclick = () => {
+  draft = { ...draft, ...state.server.runningSettings };
+  changedDraft();
+};
+$('startButton').onclick = async () => {
+  if (state.server.running && !confirm('Reload the shared model and disconnect active clients?')) return;
+  clearTimeout(saveTimer);
+  actionPending = true;
+  render();
+  try {
+    await post('/api/start', draft);
+  } catch (error) {
+    showError(error);
+  } finally {
+    await refresh();
+    actionPending = false;
+    render();
+  }
+};
+$('stopButton').onclick = async () => {
+  if (!confirm('Unload Qwen4 and disconnect active clients?')) return;
+  try { await post('/api/stop'); } catch (error) { showError(error); }
+  setTimeout(refresh, 600);
+};
+$('testButton').onclick = async () => {
+  try {
+    await post('/api/test');
+    $('benchmarkResults').open = true;
+  } catch (error) { showError(error); }
+  refresh();
+};
+
+refresh().then(() => {
+  if (!state) return;
+  $('hfDefault').value = state.catalog.defaultRepository;
+  catalogRepo = state.catalog.repository;
+  showRepositoryChoice(catalogRepo);
+  $('browseRepository').disabled = false;
+  loadModels();
+});
+refreshDownloads();
+setInterval(refresh, 2000);
+setInterval(refreshDownloads, 1200);
+window.addEventListener('resize', drawTrend);
+</script>
+</body>
+</html>

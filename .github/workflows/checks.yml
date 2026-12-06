@@ -1,0 +1,29 @@
+name: Portable smoke tests
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-latest, ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r requirements.txt
+      - run: python -m unittest discover -s tests -v
+      - name: Installer detects this runner
+        run: python installer.py --dry-run
+      - name: Windows installer script parses
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: $null = [scriptblock]::Create((Get-Content install.ps1 -Raw)); 'install.ps1 OK'
+      - name: Shell installer script parses
+        if: runner.os != 'Windows'
+        run: sh -n install.sh

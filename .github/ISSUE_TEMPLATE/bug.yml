@@ -1,0 +1,27 @@
+name: Bug report
+description: Something doesn't work as it should.
+title: "[Bug] "
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+  - type: textarea
+    id: dryrun
+    attributes:
+      label: Installer dry run
+      description: "Paste the output of `./install.sh --dry-run` (on Windows, `.\\install.ps1 --dry-run`)."
+      render: text
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: The last lines of the log shown under Runtime activity, if relevant. Remove anything private.
+      render: text

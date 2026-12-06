@@ -1,0 +1,52 @@
+# Model weights, projector files, and in-progress downloads
+/models
+/portable-models
+*.[gG][gG][uU][fF]
+*.[gG][gG][uU][fF].*
+*.fdmdownload
+
+# Local runtime, settings, and client profiles
+/runtime
+/llama.cpp
+/.qwen4-mod
+/portable-state
+/codex-home
+/claude-home
+/qwen4-mod-settings.json
+*.log
+*.pid
+
+# Environment files and local credentials
+.env
+.env.*
+!.env.example
+!.env.sample
+*.key
+*.p12
+*.pfx
+
+# Python environments, caches, and build output
+/.venv/
+/venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+/htmlcov/
+/build/
+/dist/
+*.egg-info/
+
+# OS, editor, and IDE files
+.DS_Store
+Thumbs.db
+Desktop.ini
+.idea/
+.vscode/
+*.swp
+
+# Local knowledge-graph cache
+/graphify-out/
