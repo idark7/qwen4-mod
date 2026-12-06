@@ -2,7 +2,7 @@
 
 # Qwen 4 Mod
 
-**Run Qwen4 on your own computer. One click. Any GPU. Plugged into your coding agents.**
+**Run Qwen4 your way. You control the model, the GPU, the context and your data. One click, any GPU, plugged into your coding agents.**
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-6ff0c2.svg)](LICENSE)
 [![Tests](https://github.com/idark7/qwen4-mod/actions/workflows/checks.yml/badge.svg)](https://github.com/idark7/qwen4-mod/actions/workflows/checks.yml)
@@ -34,6 +34,7 @@ Qwen 4 Mod checks what your machine can handle, downloads a Qwen4 model that fit
 
 | You want to… | Qwen 4 Mod does it |
 | --- | --- |
+| **Stay in control** | You pick the model, quantization, GPU offload and context size, and see the memory cost before you load. It asks before it installs anything, runs on your machine, and nothing leaves it. |
 | **Find a model that fits** | Reads your RAM, free disk and GPU, then suggests a Qwen4 download your machine can actually run. |
 | **Download it** | Downloads every file and shard with pause and resume, and checks them when the publisher lists checksums. Or copy the links for your own downloader. |
 | **Run it** | Shows a live memory forecast while you choose the context size and offload. Then load the model, chat in the browser or run a benchmark. |
