@@ -368,6 +368,9 @@
   .download-job .section-header { align-items:center; }
   .download-job strong { overflow-wrap:anywhere; }
   .download-job progress { width:100%; height:11px; margin:8px 0 3px; accent-color:var(--accent); }
+  .runtime-update { margin-top:14px; padding-top:12px; border-top:1px solid var(--line); }
+  .runtime-update p { margin:0 0 8px; }
+  .runtime-update progress { width:100%; height:11px; margin:8px 0 3px; accent-color:var(--accent); }
   .download-job .file-actions { margin-top:8px; }
   .download-settings { margin-bottom:12px; }
   .download-settings summary { font-weight:650; cursor:pointer; }
@@ -722,6 +725,16 @@
           <div class="stat" style="grid-column:span 2"><span class="muted small">Active configuration</span><b id="liveRunning" style="font-size:13px">–</b></div>
         </div>
         <p class="muted small">Runtime log <code id="runtimeLog"></code></p>
+        <div class="runtime-update" aria-labelledby="runtimeTitle">
+          <p class="small"><b id="runtimeTitle">llama.cpp</b> <span id="runtimeVersion">–</span> <span class="muted" id="runtimeLatest"></span></p>
+          <div class="actions">
+            <button type="button" id="runtimeCheck">Check for llama.cpp update</button>
+            <button type="button" class="primary" id="runtimeUpdate" hidden>Update llama.cpp</button>
+            <button type="button" id="runtimeRestore" hidden>Restore previous build</button>
+          </div>
+          <progress id="runtimeProgress" hidden aria-label="llama.cpp update progress"></progress>
+          <p class="muted small" id="runtimeMessage" role="status"></p>
+        </div>
         <div id="guardEvents"></div><div id="problems"></div>
       </section>
 </main>
@@ -908,6 +921,7 @@ function render() {
   renderPortSetting();
   $('clientCommand').textContent = `curl${state.hardware.identifier.startsWith('Windows') ? '.exe' : ''} "${state.connection.url}/v1/models"`;
   $('runtimeLog').textContent = state.memoryLog;
+  renderRuntime();
   const model = selectedModel();
   const sameModel = server.activeModel?.key === draft.modelKey;
   const changed = server.running && (!sameModel || !sameSettings(draft, server.runningSettings));
@@ -2212,6 +2226,60 @@ refresh().then(() => {
   $('browseRepository').disabled = false;
   loadModels();
 });
+let runtimeChecking = false;
+const fileSize = (bytes) => bytes >= 1024 ** 3 ? gb(bytes / 1024 ** 3) : `${Math.max(1, Math.round(bytes / 1024 ** 2))} MB`;
+function renderRuntime() {
+  const info = state.runtime;
+  if (!info) return;
+  const job = info.job, latest = info.latest;
+  const working = ['checking', 'downloading', 'installing'].includes(job.phase);
+  const blocked = state.server.running || ['starting', 'loading'].includes(state.server.phase) || state.server.testRunning;
+  $('runtimeVersion').textContent = info.build ? `${info.build}${info.managed ? '' : ' · your own build'}` : (info.path ? 'version unknown' : 'not installed');
+  $('runtimeLatest').textContent = !latest ? '' : !latest.tag ? '· no newer build found'
+    : info.updateAvailable ? `· ${latest.tag} available (${fileSize(latest.size)})` : '· up to date';
+  $('runtimeUpdate').hidden = !info.updateAvailable && !working;
+  $('runtimeUpdate').textContent = latest?.tag ? (info.managed ? `Update to ${latest.tag}` : `Switch to official ${latest.tag}`) : 'Update llama.cpp';
+  $('runtimeUpdate').disabled = working || blocked;
+  $('runtimeCheck').disabled = working || runtimeChecking;
+  $('runtimeRestore').hidden = !info.previous || working;
+  $('runtimeRestore').textContent = `Restore ${info.previous || 'previous build'}`;
+  $('runtimeRestore').disabled = blocked;
+  const progress = $('runtimeProgress');
+  progress.hidden = job.phase !== 'downloading';
+  if (job.total) { progress.max = job.total; progress.value = job.done; }
+  $('runtimeMessage').textContent = (blocked && info.updateAvailable && !working) ? 'Unload the model to update llama.cpp.'
+    : job.phase === 'downloading' && job.total ? `${job.message} ${Math.floor(100 * job.done / job.total)}%` : job.message;
+}
+
+$('runtimeCheck').addEventListener('click', async () => {
+  runtimeChecking = true;
+  $('runtimeMessage').textContent = 'Checking GitHub for the newest llama.cpp build…';
+  renderRuntime();
+  try {
+    const response = await fetch('/api/runtime?fresh=1', {cache:'no-store'});
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || 'Could not check for an update.');
+    state.runtime = data;
+  } catch (error) {
+    showError(error);
+  } finally {
+    runtimeChecking = false;
+    renderRuntime();
+  }
+});
+$('runtimeUpdate').addEventListener('click', async () => {
+  const info = state.runtime, latest = info.latest;
+  const question = info.managed
+    ? `Update llama.cpp from ${info.build || 'the current build'} to ${latest.tag}? It downloads ${fileSize(latest.size)}, checks it, and keeps the current build so you can restore it.`
+    : `Install the official llama.cpp ${latest.tag} (${fileSize(latest.size)}) and use it instead of your own llama-server? Your own build is not changed or deleted.`;
+  if (!confirm(question)) return;
+  try { state.runtime = await post('/api/runtime', {action: 'update'}); renderRuntime(); } catch (error) { showError(error); }
+});
+$('runtimeRestore').addEventListener('click', async () => {
+  if (!confirm(`Go back to llama.cpp ${state.runtime.previous}? The build in use now is kept, so you can switch again.`)) return;
+  try { state.runtime = await post('/api/runtime', {action: 'restore'}); renderRuntime(); } catch (error) { showError(error); }
+});
+
 refreshDownloads();
 setInterval(refresh, 2000);
 setInterval(refreshDownloads, 1200);

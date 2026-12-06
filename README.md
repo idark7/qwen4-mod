@@ -41,6 +41,7 @@ QwenUp checks what your machine can handle, downloads a Qwen4 model that fits, r
 | **Find a model that fits** | Reads your RAM, free disk and GPU, then suggests a Qwen4 download your machine can actually run. |
 | **Download it** | Downloads every file and shard with pause and resume, and checks them when the publisher lists checksums. Or copy the links for your own downloader. |
 | **Run it** | Shows a live memory forecast while you choose the context size and offload. Then load the model, chat in the browser or run a benchmark. |
+| **Stay current** | One click updates llama.cpp to the newest official build for your GPU, checks it, and keeps the old build so you can switch back. |
 | **Use it with your agents** | Gives you one stable API model ID (`qwen4-mod`) and sets up your coding agents for you. Their settings stay in sync with the loaded model. |
 
 <table><tr>
@@ -51,7 +52,7 @@ QwenUp checks what your machine can handle, downloads a Qwen4 model that fits, r
 <td align="center"><sub>Your coding agents, on your GPU</sub></td>
 </tr></table>
 
-**Jump to:** [One-click install](#one-click-install) · [Manual install](#manual-install) · [First run](#first-run) · [Coding agents](#connect-your-coding-agents) · [Long tasks](#long-agent-tasks-without-losing-work) · [Troubleshooting](#troubleshooting) · [Options](#command-line-options)
+**Jump to:** [One-click install](#one-click-install) · [FAQ](#faq) · [Manual install](#manual-install) · [First run](#first-run) · [Coding agents](#connect-your-coding-agents) · [Long tasks](#long-agent-tasks-without-losing-work) · [Troubleshooting](#troubleshooting) · [Options](#command-line-options)
 
 ---
 
@@ -370,6 +371,7 @@ Codex and Hermes get the rules from their `qwen4-mod` profile. The Claude Code, 
 | `python3: command not found`, or Python is too old | Install Python 3.10+ and open a new Terminal window. |
 | `requirements.txt` or `qwenup.py` not found | You're in the wrong folder. `cd` into the app folder. Check with `ls` (Mac/Linux) or `Get-ChildItem` (PowerShell). |
 | `llama-server` is missing, says `bad CPU type`, or a library is missing | Download the archive that matches your CPU and OS. Keep all extracted files together. Test with `./runtime/llama-server --version`. |
+| A model stopped loading after a llama.cpp update | Click **Restore** under **Runtime activity** to go back to the build you used before. |
 | Setup shows CPU only | Run `./runtime/llama-server --list-devices`. Install a build for your GPU, then restart QwenUp. |
 | My model isn't in the list | Make sure the whole download is in the models folder shown in the dashboard. Keep split parts together with their original names. |
 | Vision isn't available | Put the matching `mmproj-*.gguf` in the same folder as the model and make sure it finished downloading. |
@@ -386,6 +388,7 @@ Codex and Hermes get the rules from their `qwen4-mod` profile. The Claude Code, 
 | --- | --- |
 | Start the app | `.venv/bin/python qwenup.py` from the app folder |
 | Free model memory, keep the dashboard | Click **Unload** |
+| Update llama.cpp | Unload the model, then click **Check for llama.cpp update** under **Runtime activity**, then **Update**. **Restore** puts the previous build back. |
 | Quit everything | Press **Ctrl+C** in the Terminal running the app. This also stops its model. |
 | See all options | `.venv/bin/python qwenup.py --help` |
 
@@ -431,6 +434,52 @@ Run the tests:
 ```
 
 The tests use temporary files, local ports and a mock inference server. They leave a running model alone.
+
+---
+
+## FAQ
+
+<details>
+<summary><b>How do I run Qwen 4 (Qwen4) locally?</b></summary>
+
+Run the one-line install for your system. It detects your GPU, installs the matching llama.cpp build, suggests a Qwen4 GGUF that fits your memory and opens the dashboard, where you download and load it. No manual llama.cpp build or command-line flags are needed.
+</details>
+
+<details>
+<summary><b>Can I run Qwen4 on Windows, or on an NVIDIA, AMD or Intel GPU?</b></summary>
+
+Yes. On Windows and Linux it picks CUDA 13 or 12 for NVIDIA (based on your driver), ROCm or Vulkan for AMD, SYCL, OpenVINO or Vulkan for Intel, and Adreno or Snapdragon builds for Qualcomm. On a Mac it uses Metal. Without a supported GPU it runs on the CPU.
+</details>
+
+<details>
+<summary><b>Which Qwen4 quantization fits my GPU or RAM?</b></summary>
+
+Open **Hugging Face** in the dashboard. Every Qwen4 GGUF is rated against your RAM and free disk, and the best fit is shown first as **Suggested for this device**. The memory forecast then shows what your context size and offload will use before you load.
+</details>
+
+<details>
+<summary><b>How do I use a local Qwen4 model with Claude Code, Codex or OpenCode?</b></summary>
+
+Pick your agents during setup, or open **Coding agents → Manage coding-agent configurations** and click **Add missing configurations**. QwenUp writes a separate profile for each agent, pointing at the local OpenAI- and Anthropic-compatible API, and keeps its context limit in sync with the loaded model. Your normal agent settings are not changed. See [Connect your coding agents](#connect-your-coding-agents).
+</details>
+
+<details>
+<summary><b>How is QwenUp different from Ollama or LM Studio?</b></summary>
+
+QwenUp is built for running Qwen4 well for coding work. It uses the official llama.cpp builds for your exact GPU and updates them in one click. It shows the memory cost of every setting before you load, including CPU expert offload for MoE models, and it sets up your coding agents and keeps them in sync. It is a small, open-source Python app with no account and no telemetry.
+</details>
+
+<details>
+<summary><b>How do I update llama.cpp?</b></summary>
+
+Unload the model, open **Runtime activity**, and click **Check for llama.cpp update**, then **Update**. QwenUp downloads the newest official build for your GPU, checks it against GitHub's published SHA-256, makes sure it starts, and keeps the previous build so **Restore** can put it back.
+</details>
+
+<details>
+<summary><b>Is it free and private?</b></summary>
+
+Yes. QwenUp is MIT-licensed, has no telemetry or account, and listens on 127.0.0.1 only. Hugging Face tokens stay in memory. It goes online only to browse and download models from Hugging Face, to download llama.cpp, and to check for a llama.cpp update when you click the button.
+</details>
 
 ---
 

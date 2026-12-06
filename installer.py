@@ -591,8 +591,9 @@ def show_progress(done, total, label):
     sys.stdout.flush()
 
 
-def fetch(url, target, size, label):
+def fetch(url, target, size, label, progress=None):
     """Download url to target. Connections that end early are resumed from the last byte received."""
+    progress = progress or show_progress
     try:
         with open(target, 'wb') as handle:
             done, stalls = 0, 0
@@ -615,7 +616,7 @@ def fetch(url, target, size, label):
                             break
                         handle.write(block)
                         done += len(block)
-                        show_progress(done, size, label)
+                        progress(done, size, label)
                 stalls = 0 if done > before else stalls + 1
                 if stalls >= 3:
                     raise OSError(f'the download stopped at {size_text(done)} of {size_text(size)}')
@@ -695,24 +696,17 @@ def merge(source, target):
         shutil.move(str(item), str(destination))
 
 
-def install_runtime(option, previous):
-    if (previous.get('backend') == option.key and previous.get('build') == BUILD
-            and not previous.get('llamaServer') and runtime_binary().is_file()):
-        say(f'  {green("✓")} llama.cpp {BUILD} ({option.label}) is already installed.')
-        return
-    needed = option.size * 2.2 / 2 ** 30
-    free = shutil.disk_usage(APP).free / 2 ** 30
-    if free < needed:
-        raise InstallError(f'llama.cpp needs about {needed:.1f} GB of free space while installing. {free:.1f} GB is free.')
-    if WORK.exists():
-        shutil.rmtree(WORK)
-    downloads = WORK / 'downloads'
-    downloads.mkdir(parents=True)
-    archives = [download(name, downloads) for name in option.assets]
-    say('  Unpacking…')
+def build_number(tag):
+    """b12973 -> 12973. Anything else counts as older than every build."""
+    match = re.fullmatch(r'b(\d+)', tag or '')
+    return int(match.group(1)) if match else -1
+
+
+def unpack_runtime(archives, work):
+    """Unpack llama.cpp archives into one folder that holds llama-server, and return that folder."""
     main = None
     for index, archive in enumerate(archives):
-        folder = WORK / f'unpacked-{index}'
+        folder = work / f'unpacked-{index}'
         safe_extract(archive, folder)
         archive.unlink()
         if main is None:
@@ -726,6 +720,25 @@ def install_runtime(option, previous):
         for path in main.iterdir():
             if path.is_file() and path.name.startswith('llama-'):
                 path.chmod(path.stat().st_mode | 0o755)
+    return main
+
+
+def install_runtime(option, previous):
+    if (previous.get('backend') == option.key and build_number(previous.get('build')) >= build_number(BUILD)
+            and not previous.get('llamaServer') and runtime_binary().is_file()):
+        say(f'  {green("✓")} llama.cpp {previous["build"]} ({option.label}) is already installed.')
+        return
+    needed = option.size * 2.2 / 2 ** 30
+    free = shutil.disk_usage(APP).free / 2 ** 30
+    if free < needed:
+        raise InstallError(f'llama.cpp needs about {needed:.1f} GB of free space while installing. {free:.1f} GB is free.')
+    if WORK.exists():
+        shutil.rmtree(WORK)
+    downloads = WORK / 'downloads'
+    downloads.mkdir(parents=True)
+    archives = [download(name, downloads) for name in option.assets]
+    say('  Unpacking…')
+    main = unpack_runtime(archives, WORK)
     old = None
     if RUNTIME.exists() or RUNTIME.is_symlink():
         ours = previous.get('backend') and not previous.get('llamaServer')

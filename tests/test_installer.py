@@ -104,6 +104,29 @@ class UnpackTest(unittest.TestCase):
             self.assertFalse((root / 'escape').exists())
 
 
+class RuntimeUpdateTest(unittest.TestCase):
+    def test_newer_builds_are_matched_to_the_same_download(self):
+        import sys
+        sys.path.insert(0, str(INSTALLER['APP']))
+        import runtime_update
+        assets = {'llama-b13036-bin-macos-arm64.tar.gz', 'llama-b13036-bin-win-cuda-13.6-x64.zip',
+                  'cudart-llama-bin-win-cuda-13.6-x64.zip', 'llama-b13036-bin-ubuntu-x64.tar.gz'}
+        build = INSTALLER['BUILD']
+        self.assertEqual(runtime_update.find_asset(f'llama-{build}-bin-macos-arm64.tar.gz', 'b13036', assets),
+                         'llama-b13036-bin-macos-arm64.tar.gz')
+        self.assertEqual(runtime_update.find_asset(f'llama-{build}-bin-win-cuda-13.5-x64.zip', 'b13036', assets),
+                         'llama-b13036-bin-win-cuda-13.6-x64.zip')
+        self.assertEqual(runtime_update.find_asset('cudart-llama-bin-win-cuda-13.5-x64.zip', 'b13036', assets),
+                         'cudart-llama-bin-win-cuda-13.6-x64.zip')
+        self.assertIsNone(runtime_update.find_asset(f'llama-{build}-bin-ubuntu-vulkan-x64.tar.gz', 'b13036', assets))
+
+    def test_build_numbers_compare_as_numbers(self):
+        number = INSTALLER['build_number']
+        self.assertGreater(number('b13036'), number('b12973'))
+        self.assertEqual(number(None), -1)
+        self.assertEqual(number('v1.1.1'), -1)
+
+
 class StartTest(unittest.TestCase):
     def test_saved_choices_reach_the_app(self):
         command = INSTALLER['start_command']({'models': '/data/models', 'llamaServer': '/opt/llama-server'}, ['--port', '9000'])

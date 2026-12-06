@@ -11,6 +11,7 @@ import psutil
 
 from agent_configs import AGENT_MIN_CONTEXT, AGENTS, WORKING_RULES, AgentConfigs
 from downloads import DownloadManager, REPO_PATTERN, open_hub
+import runtime_update
 
 FOLDER = pathlib.Path(__file__).resolve().parent
 PAGE_FILE = FOLDER / 'qwenup.html'
@@ -581,6 +582,7 @@ def page_state():
                    'activeModel': active_model,
                    'problems': server_log_problems()},
         'connection': connection_info(),
+        'runtime': runtime_update.summary(runtime_path),
         'memoryLog': str(SERVER_LOG_FILE),
         'memory': memory,
         'hardware': hardware,
@@ -821,6 +823,14 @@ class PageHandler(BaseHTTPRequestHandler):
             self.send_json(downloads.snapshot())
         elif target.path == '/api/agent-configs':
             self.agent_configs()
+        elif target.path == '/api/runtime':
+            try:
+                runtime_update.check(fresh=parse_qs(target.query).get('fresh') == ['1'])
+                self.send_json(runtime_update.summary(runtime_path))
+            except ValueError as error:
+                self.send_json({'error': str(error)}, 409)
+            except OSError:
+                self.send_json({'error': 'Could not reach GitHub to check for a llama.cpp update. Check your connection.'}, 502)
         elif self.path == '/api/state':
             self.send_json(page_state())
         else:
@@ -933,6 +943,9 @@ class PageHandler(BaseHTTPRequestHandler):
                 if runtime_path is None:
                     self.send_json({'error': 'Install llama-server or provide its executable with --llama-server.'}, 409)
                     return
+                if runtime_update.busy():
+                    self.send_json({'error': 'Wait for the llama.cpp update to finish.'}, 409)
+                    return
                 if status['testRunning']:
                     self.send_json({'error': 'Wait for the benchmark to finish.'}, 409)
                     return
@@ -957,6 +970,28 @@ class PageHandler(BaseHTTPRequestHandler):
                 stop_server()
                 set_status(phase='idle', message='Stopped.', test=None)
             self.send_json({'ok': True})
+        elif self.path == '/api/runtime':
+            action = request.get('action')
+            with file_action_lock:
+                if action not in ('update', 'restore'):
+                    self.send_json({'error': 'Invalid llama.cpp action.'}, 400)
+                    return
+                if owned_server() or status['phase'] == 'starting' or status['testRunning']:
+                    self.send_json({'error': 'Unload the model before changing llama.cpp.'}, 409)
+                    return
+                if runtime_update.busy():
+                    self.send_json({'error': 'A llama.cpp update is already running.'}, 409)
+                    return
+                if action == 'restore':
+                    try:
+                        runtime_update.restore_previous(use_runtime)
+                    except (ValueError, OSError) as error:
+                        self.send_json({'error': f'Could not restore the previous build: {error}'}, 409)
+                        return
+                else:
+                    runtime_update.set_job(phase='checking', message='Checking for the newest llama.cpp build…', done=0, total=0)
+                    threading.Thread(target=runtime_update.update, args=(use_runtime,), daemon=True).start()
+            self.send_json(runtime_update.summary(runtime_path))
         elif self.path == '/api/test':
             with file_action_lock:
                 running = owned_server()
@@ -971,6 +1006,13 @@ class PageHandler(BaseHTTPRequestHandler):
 
 
 # ---------- application entry point ----------
+
+def use_runtime(path):
+    """Switch to a newly installed llama-server. The next model load uses it."""
+    global runtime_path
+    with runtime_lock:
+        runtime_path = path
+
 
 def save_settings(settings):
     staging = SETTINGS_FILE.with_suffix('.tmp')
