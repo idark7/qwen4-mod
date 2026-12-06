@@ -104,8 +104,14 @@ def codex_profile(document, url, model, limits, provider='qwen4_mod', existing_o
     require_local(configured, 'base_url')
     document.update(model=model, model_provider=provider)
     configured.update(name=configured.get('name', 'QwenUp'), base_url=url + '/v1', wire_api='responses')
+    # A local model can take minutes to read a long first prompt and sends nothing meanwhile. Codex's default idle
+    # timeout would cancel that work and start again, over and over.
+    configured.setdefault('stream_idle_timeout_ms', 900000)
     # Codex compacts the conversation at model_auto_compact_token_limit, so it never sends more than the server holds.
     document.update(model_context_window=limits['context'], model_auto_compact_token_limit=limits['compactAt'])
+    # The server runs with reasoning off. Any other effort, such as one inherited from the user's main Codex config,
+    # makes Qwen4's chat template reject every request, and Codex reports it as high demand.
+    document['model_reasoning_effort'] = 'none'
     if not existing_only and is_managed_rules(document.get('developer_instructions')):
         document['developer_instructions'] = WORKING_RULES
     return True
@@ -141,6 +147,8 @@ def hermes_profile(document, url, model, limits, existing_only=False):
         agent = document.setdefault('agent', {})
         if isinstance(agent, dict) and is_managed_rules(agent.get('system_prompt')):
             agent['system_prompt'] = WORKING_RULES
+        if isinstance(agent, dict):
+            agent['reasoning_effort'] = 'none'  # Hermes otherwise asks for medium, which the server (reasoning off) rejects.
     return True
 
 

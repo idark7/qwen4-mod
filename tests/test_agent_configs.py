@@ -78,6 +78,8 @@ class AgentConfigTests(unittest.TestCase):
             codex = tomlkit.parse((home / '.codex' / 'qwen4-mod.config.toml').read_text(encoding='utf-8'))
             self.assertEqual((codex['model_context_window'], codex['model_auto_compact_token_limit']), (65536, 49152))
             self.assertTrue(codex['developer_instructions'].startswith(RULES_MARKER))
+            self.assertEqual(codex['model_reasoning_effort'], 'none')  # The server runs with reasoning off.
+            self.assertEqual(codex['model_providers']['qwen4_mod']['stream_idle_timeout_ms'], 900000)
             claude = json.loads((root / 'app files' / 'agent-profiles' / 'claude.json').read_text(encoding='utf-8'))
             self.assertEqual(claude['env']['CLAUDE_CODE_MAX_CONTEXT_TOKENS'], '65536')
             self.assertEqual(claude['env']['CLAUDE_CODE_MAX_OUTPUT_TOKENS'], '16384')
@@ -87,6 +89,7 @@ class AgentConfigTests(unittest.TestCase):
             hermes = YAML().load((home / '.hermes' / 'profiles' / 'qwen4-mod' / 'config.yaml').read_text(encoding='utf-8'))
             self.assertEqual(hermes['model']['context_length'], 65536)
             self.assertTrue(hermes['agent']['system_prompt'].startswith(RULES_MARKER))
+            self.assertEqual(hermes['agent']['reasoning_effort'], 'none')
             pi = json.loads((home / '.pi' / 'agent' / 'models.json').read_text(encoding='utf-8'))
             self.assertEqual(pi['providers']['qwen4-gguf']['models'][0]['contextWindow'], 65536)
             opencode = json.loads((home / '.config' / 'opencode' / 'opencode.json').read_text(encoding='utf-8'))
