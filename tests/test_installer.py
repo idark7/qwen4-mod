@@ -107,7 +107,7 @@ class UnpackTest(unittest.TestCase):
 class StartTest(unittest.TestCase):
     def test_saved_choices_reach_the_app(self):
         command = INSTALLER['start_command']({'models': '/data/models', 'llamaServer': '/opt/llama-server'}, ['--port', '9000'])
-        self.assertEqual(command[1:], [str(INSTALLER['APP'] / 'qwen4-mod.py'), '--models', '/data/models',
+        self.assertEqual(command[1:], [str(INSTALLER['APP'] / 'qwenup.py'), '--models', '/data/models',
                                        '--llama-server', '/opt/llama-server', '--port', '9000'])
         self.assertEqual(INSTALLER['start_command']({})[2:], [])
 

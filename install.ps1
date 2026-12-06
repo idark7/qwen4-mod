@@ -1,14 +1,14 @@
-# Qwen 4 Mod: one command to install and start, on Windows.
+# QwenUp: one command to install and start, on Windows.
 #
 #   .\install.ps1                 install (the first time) or start (afterwards)
 #   .\install.ps1 --reconfigure   change the setup
 #   .\install.ps1 --help          all options
 #
 # Without a copy of the app next to it (for example run with irm | iex), it downloads the
-# app into %USERPROFILE%\Qwen4-Mod first, from the latest release. Set QWEN4_MOD_DIR or QWEN4_MOD_REPO to change that.
+# app into %USERPROFILE%\QwenUp first, from the latest release. Set QWENUP_DIR or QWENUP_REPO to change that.
 $ErrorActionPreference = 'Stop'
-$Repo = if ($env:QWEN4_MOD_REPO) { $env:QWEN4_MOD_REPO } else { 'https://github.com/idark7/qwen4-mod.git' }
-$Dest = if ($env:QWEN4_MOD_DIR) { $env:QWEN4_MOD_DIR } else { Join-Path $HOME 'Qwen4-Mod' }
+$Repo = if ($env:QWENUP_REPO) { $env:QWENUP_REPO } elseif ($env:QWEN4_MOD_REPO) { $env:QWEN4_MOD_REPO } else { 'https://github.com/idark7/qwenup.git' }
+$Dest = if ($env:QWENUP_DIR) { $env:QWENUP_DIR } elseif ($env:QWEN4_MOD_DIR) { $env:QWEN4_MOD_DIR } else { Join-Path $HOME 'QwenUp' }
 
 function Ask-Yes([string]$Question) {
     $answer = Read-Host "$Question [Y/n]"
@@ -26,13 +26,13 @@ if ($PSScriptRoot -and (Test-Path (Join-Path $PSScriptRoot 'installer.py'))) {
         if ($LASTEXITCODE -ne 0) { Write-Host "Could not update $Dest. Using the copy you have." }
     }
 } else {
-    Write-Host "Downloading Qwen 4 Mod into $Dest..."
+    Write-Host "Downloading QwenUp into $Dest..."
     # The latest release first (each download is counted on the release page), then the main branch.
     $base = $Repo -replace '\.git$', ''
-    $zip = Join-Path ([IO.Path]::GetTempPath()) 'qwen4-mod.zip'
-    $unpacked = Join-Path ([IO.Path]::GetTempPath()) 'qwen4-mod-unpacked'
+    $zip = Join-Path ([IO.Path]::GetTempPath()) 'qwenup.zip'
+    $unpacked = Join-Path ([IO.Path]::GetTempPath()) 'qwenup-unpacked'
     $done = $false
-    foreach ($archive in @("$base/releases/latest/download/qwen4-mod.zip", "$base/archive/refs/heads/main.zip")) {
+    foreach ($archive in @("$base/releases/latest/download/qwenup.zip", "$base/archive/refs/heads/main.zip")) {
         try {
             Invoke-WebRequest -UseBasicParsing -Uri $archive -OutFile $zip
             if (Test-Path $unpacked) { Remove-Item -Recurse -Force $unpacked }
@@ -50,7 +50,7 @@ if ($PSScriptRoot -and (Test-Path (Join-Path $PSScriptRoot 'installer.py'))) {
         }
     }
     if (-not $done -or -not (Test-Path (Join-Path $Dest 'installer.py'))) {
-        Write-Host "Could not download Qwen 4 Mod from $base."
+        Write-Host "Could not download QwenUp from $base."
         exit 1
     }
     $App = $Dest

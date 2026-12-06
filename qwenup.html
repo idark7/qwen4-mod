@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Qwen 4 Mod</title>
+<title>QwenUp</title>
 <meta name="description" content="Find, download, tune, and run local Qwen 4 models from one dashboard. Chat or connect your coding agents.">
 <style>
   * { box-sizing: border-box; }
@@ -380,7 +380,7 @@
 <body>
 
 <aside class="rail">
-  <div class="brand"><span class="mark" aria-hidden="true">◈</span> Qwen 4 Mod</div>
+  <div class="brand"><span class="mark" aria-hidden="true">◈</span> QwenUp</div>
   <nav aria-label="Dashboard">
     <a href="#overview" aria-current="location">Overview</a>
     <a href="#local">Local model</a>
@@ -396,7 +396,7 @@
 <main id="overview">
   <header class="dashboard-header">
     <div class="toolbar-title">
-      <h1>Qwen 4 Mod</h1>
+      <h1>QwenUp</h1>
       <p class="product-claim">The only tool you need for your local Qwen 4 journey.</p>
       <div class="toolbar-meta">
         <span class="pill status-dot" id="statusPill">Connecting</span>
@@ -679,7 +679,7 @@
             <button type="button" id="copyModelId">Copy model ID</button>
           </div>
           </div>
-          <label class="toggle"><input type="checkbox" id="syncAgentsToggle"><span>Keep agents in sync: update their saved Qwen 4 Mod settings to the new context and port every time a model loads</span></label>
+          <label class="toggle"><input type="checkbox" id="syncAgentsToggle"><span>Keep agents in sync: update their saved QwenUp settings to the new context and port every time a model loads</span></label>
           <p class="muted small" id="agentAutoSync" role="status"></p>
           <details class="agent-sync" id="longTasks">
             <summary>Long tasks: keep agents from losing their work</summary>
@@ -694,7 +694,7 @@
           </details>
           <details class="agent-sync" id="agentSync">
             <summary>Manage coding-agent configurations</summary>
-            <p class="muted small">Add Qwen 4 Mod where it is missing, or update the selected local profiles to this port. The app backs up files before replacing them.</p>
+            <p class="muted small">Add QwenUp where it is missing, or update the selected local profiles to this port. The app backs up files before replacing them.</p>
             <fieldset>
               <legend class="small">Local agents</legend>
               <div id="agentProfiles"></div>
@@ -726,12 +726,12 @@
       </section>
 </main>
 <dialog id="setupDialog" aria-labelledby="setupTitle">
-  <h2 id="setupTitle" tabindex="-1">Set up Qwen 4 Mod</h2>
+  <h2 id="setupTitle" tabindex="-1">Set up QwenUp</h2>
   <ol class="setup-progress" aria-label="Setup progress">
     <li>Hardware</li><li>Find a model</li><li>Load settings</li>
   </ol>
   <section id="setupHardware">
-    <p>Qwen 4 Mod uses your hardware and available disk space to suggest a model and a starting configuration.</p>
+    <p>QwenUp uses your hardware and available disk space to suggest a model and a starting configuration.</p>
     <dl class="setup-grid" id="setupSpecs"></dl>
     <p id="setupRuntime" class="muted small"></p>
   </section>
@@ -763,7 +763,7 @@
 <dialog id="deleteDialog" aria-labelledby="deleteTitle">
   <form method="dialog">
     <h2 id="deleteTitle">Permanently delete this file?</h2>
-    <p>Qwen 4 Mod will remove this file from disk. This cannot be undone.</p>
+    <p>QwenUp will remove this file from disk. This cannot be undone.</p>
     <code class="dialog-path" id="deletePath"></code>
     <p id="deleteImpact" class="muted small"></p>
     <p id="deleteError" role="alert"></p>
@@ -1029,7 +1029,7 @@ function render() {
 }
 
 async function post(path, body) {
-  const response = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Qwen4-Mod': '1' }, body: JSON.stringify(body || {}) });
+  const response = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-QwenUp': '1' }, body: JSON.stringify(body || {}) });
   const data = await response.json();
   if (!response.ok) throw new Error(data.error || 'Request failed.');
   return data;
@@ -1936,7 +1936,7 @@ const AGENT_API_FORMATS = {
 function agentConnectionDetails(connection, running, format) {
   const api = AGENT_API_FORMATS[format] || AGENT_API_FORMATS.chat;
   const fields = [
-    'Configure a custom local model provider for Qwen 4 Mod.',
+    'Configure a custom local model provider for QwenUp.',
     `API format: ${api.label}`,
     `Base URL: ${connection.url}${api.base}`,
     `Full endpoint: ${connection.url}${api.path}`,
@@ -1950,7 +1950,7 @@ function agentConnectionDetails(connection, running, format) {
     fields.push(`Auto-compact or summarize history at about ${Math.floor(context * 0.75)} tokens, if the client supports it.`);
   }
   if (running) fields.push(`Image input: ${running.vision ? 'enabled on the model' : 'off'}`);
-  fields.push('Run the client on the same computer. Load the model in Qwen 4 Mod before connecting.');
+  fields.push('Run the client on the same computer. Load the model in QwenUp before connecting.');
   fields.push('For long tasks, ask the agent to keep a checklist in PROGRESS.md and write large files in parts of about 200 lines.');
   return fields.join('\n');
 }
@@ -2092,7 +2092,7 @@ async function refreshAgentProfiles(action) {
       const agents = profileReport.agents.filter((agent) => !uncheckedAgents.has(agent.id)).map((agent) => agent.id);
       const port = profileReport.port;
       const contextTokens = profileReport.contextTokens;
-      if (!confirm(`${action === 'add' ? 'Add missing' : 'Update existing'} Qwen 4 Mod configurations for the selected agents at port ${port}?`)) {
+      if (!confirm(`${action === 'add' ? 'Add missing' : 'Update existing'} QwenUp configurations for the selected agents at port ${port}?`)) {
         message.textContent = '';
         return;
       }

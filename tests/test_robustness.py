@@ -9,7 +9,7 @@ from unittest.mock import patch
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
-APP = Path(__file__).resolve().parents[1] / "qwen4-mod.py"
+APP = Path(__file__).resolve().parents[1] / "qwenup.py"
 
 
 class SettingsValidationTest(unittest.TestCase):
@@ -65,7 +65,7 @@ class PostHandlingTest(unittest.TestCase):
                     def post(body, page_header=True):
                         headers = {"Content-Type": "application/json"}
                         if page_header:
-                            headers["X-Qwen4-Mod"] = "1"
+                            headers["X-QwenUp"] = "1"
                         request = Request(f"http://127.0.0.1:{port}/api/save", json.dumps(body).encode(), headers)
                         try:
                             with urlopen(request, timeout=10) as response:

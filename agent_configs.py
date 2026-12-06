@@ -1,4 +1,4 @@
-"""Add and update Qwen 4 Mod entries in local coding-agent configuration files."""
+"""Add and update QwenUp entries in local coding-agent configuration files."""
 import io
 import json
 import os
@@ -24,7 +24,8 @@ class ConfigError(ValueError):
 # The smallest context the dashboard calls "agent ready". Agent prompts and tools alone use 15-25k, and Hermes
 # refuses to start a conversation at 32k (tested), so 64k is the floor.
 AGENT_MIN_CONTEXT = 65536
-RULES_MARKER = 'Qwen 4 Mod working rules'
+RULES_MARKER = 'QwenUp working rules'
+LEGACY_RULES_MARKERS = ('Qwen 4 Mod working rules',)  # Written by releases before the rename.
 WORKING_RULES = f"""{RULES_MARKER}: you run on a local model with a limited context window. Older messages are \
 summarized or dropped when it fills, so keep your progress on disk, not only in the conversation.
 - Break large tasks into small steps. Before multi-step work, write the plan as a checklist in PROGRESS.md in the \
@@ -48,7 +49,7 @@ def agent_limits(context_tokens):
 
 
 def is_managed_rules(value):
-    return not value or (isinstance(value, str) and value.lstrip().startswith(RULES_MARKER))
+    return not value or (isinstance(value, str) and value.lstrip().startswith((RULES_MARKER, *LEGACY_RULES_MARKERS)))
 AGENTS = {
     'codex': 'Codex', 'claude': 'Claude Code', 'omp': 'OMP',
     'hermes': 'Hermes', 'pi': 'Pi', 'opencode': 'OpenCode',
@@ -102,7 +103,7 @@ def codex_profile(document, url, model, limits, provider='qwen4_mod', existing_o
     configured = providers.setdefault(provider, {})
     require_local(configured, 'base_url')
     document.update(model=model, model_provider=provider)
-    configured.update(name=configured.get('name', 'Qwen 4 Mod'), base_url=url + '/v1', wire_api='responses')
+    configured.update(name=configured.get('name', 'QwenUp'), base_url=url + '/v1', wire_api='responses')
     # Codex compacts the conversation at model_auto_compact_token_limit, so it never sends more than the server holds.
     document.update(model_context_window=limits['context'], model_auto_compact_token_limit=limits['compactAt'])
     if not existing_only and is_managed_rules(document.get('developer_instructions')):
@@ -154,7 +155,7 @@ def pi_provider(document, url, model, limits):
     if entry is None:
         entry = next((item for item in models if item['id'] in MODEL_IDS), None)
     if entry is None:
-        entry = {'name': 'Qwen 4 Mod', 'reasoning': False, 'input': ['text'],
+        entry = {'name': 'QwenUp', 'reasoning': False, 'input': ['text'],
                  'contextWindow': 8192, 'maxTokens': 4096}
         models.append(entry)
     entry.update(id=model, reasoning=False, contextWindow=limits['context'], maxTokens=limits['output'])
@@ -172,14 +173,14 @@ def opencode_provider(document, url, model, limits):
     options = section.setdefault('options', {})
     require_local(options, 'baseURL')
     section.setdefault('npm', '@ai-sdk/openai-compatible')
-    section.setdefault('name', 'Qwen 4 Mod')
+    section.setdefault('name', 'QwenUp')
     models = section.setdefault('models', {})
     if any(key not in MODEL_IDS for key in models):
         raise ConfigError(f'{PROVIDER} also serves another model. Review this provider manually.')
     options['baseURL'] = url + '/v1'
     if model not in models:
         old = next((key for key in models if key in MODEL_IDS), None)
-        models[model] = models.pop(old) if old else {'name': 'Qwen 4 Mod',
+        models[model] = models.pop(old) if old else {'name': 'QwenUp',
                                                      'limit': {'context': 8192, 'output': 4096}}
     entry = models[model]
     if isinstance(entry, dict):

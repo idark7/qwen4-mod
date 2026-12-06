@@ -18,12 +18,12 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.release.tag_name || inputs.tag }}
-      - name: Build qwen4-mod.tar.gz and qwen4-mod.zip
+      - name: Build qwenup.tar.gz and qwenup.zip
         run: |
-          git archive --format=tar.gz --prefix=qwen4-mod/ -o qwen4-mod.tar.gz HEAD
-          git archive --format=zip --prefix=qwen4-mod/ -o qwen4-mod.zip HEAD
-          sha256sum qwen4-mod.tar.gz qwen4-mod.zip > SHA256SUMS
+          git archive --format=tar.gz --prefix=qwenup/ -o qwenup.tar.gz HEAD
+          git archive --format=zip --prefix=qwenup/ -o qwenup.zip HEAD
+          sha256sum qwenup.tar.gz qwenup.zip > SHA256SUMS
       - name: Attach them to the release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "${{ github.event.release.tag_name || inputs.tag }}" qwen4-mod.tar.gz qwen4-mod.zip SHA256SUMS --clobber
+        run: gh release upload "${{ github.event.release.tag_name || inputs.tag }}" qwenup.tar.gz qwenup.zip SHA256SUMS --clobber

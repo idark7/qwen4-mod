@@ -1,16 +1,16 @@
 #!/bin/sh
-# Qwen 4 Mod: one command to install and start, on macOS, Linux and Android (Termux).
+# QwenUp: one command to install and start, on macOS, Linux and Android (Termux).
 #
 #   ./install.sh                 install (the first time) or start (afterwards)
 #   ./install.sh --reconfigure   change the setup
 #   ./install.sh --help          all options
 #
 # Without a copy of the app next to it (for example piped from curl), it downloads the app
-# into ~/Qwen4-Mod first, from the latest release. Set QWEN4_MOD_DIR or QWEN4_MOD_REPO to change where from or to.
+# into ~/QwenUp first, from the latest release. Set QWENUP_DIR or QWENUP_REPO to change where from or to.
 set -eu
 
-REPO="${QWEN4_MOD_REPO:-https://github.com/idark7/qwen4-mod.git}"
-DEST="${QWEN4_MOD_DIR:-$HOME/Qwen4-Mod}"
+REPO="${QWENUP_REPO:-${QWEN4_MOD_REPO:-https://github.com/idark7/qwenup.git}}"
+DEST="${QWENUP_DIR:-${QWEN4_MOD_DIR:-$HOME/QwenUp}}"
 
 say() { printf '%s\n' "$*"; }
 fail() { say "$*" >&2; exit 1; }
@@ -37,21 +37,21 @@ if [ -z "$APP" ] || [ ! -f "$APP/installer.py" ]; then
       git -C "$DEST" pull --ff-only --quiet 2>/dev/null || say "Could not update $DEST. Using the copy you have."
     fi
   else
-    say "Downloading Qwen 4 Mod into $DEST…"
+    say "Downloading QwenUp into $DEST…"
     # The latest release first (each download is counted on the release page), then the main branch.
     BASE="${REPO%.git}"
     mkdir -p "$DEST"
     fetched=
-    for ARCHIVE in "$BASE/releases/latest/download/qwen4-mod.tar.gz" "$BASE/archive/refs/heads/main.tar.gz"; do
+    for ARCHIVE in "$BASE/releases/latest/download/qwenup.tar.gz" "$BASE/archive/refs/heads/main.tar.gz"; do
       if command -v curl >/dev/null 2>&1; then
         curl -fsSL "$ARCHIVE" | tar -xz -C "$DEST" --strip-components 1 2>/dev/null && fetched=1 && break
       elif command -v wget >/dev/null 2>&1; then
         wget -qO- "$ARCHIVE" | tar -xz -C "$DEST" --strip-components 1 2>/dev/null && fetched=1 && break
       else
-        fail "curl or wget is needed to download Qwen 4 Mod."
+        fail "curl or wget is needed to download QwenUp."
       fi
     done
-    [ -n "$fetched" ] && [ -f "$DEST/installer.py" ] || fail "Could not download Qwen 4 Mod from $BASE."
+    [ -n "$fetched" ] && [ -f "$DEST/installer.py" ] || fail "Could not download QwenUp from $BASE."
     APP="$DEST"
   fi
 fi

@@ -1,41 +1,41 @@
 <div align="center">
 
-# Qwen 4 Mod
+# QwenUp
 
 ### Your Qwen4. Your GPU. Your rules.
 
 One command runs Qwen4 your way: you control the model, the GPU, the context and your data.<br>It auto-detects your hardware and plugs into Claude Code, Codex and every coding agent. Free, private, open source.
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-6ff0c2.svg)](LICENSE)
-[![Tests](https://github.com/idark7/qwen4-mod/actions/workflows/checks.yml/badge.svg)](https://github.com/idark7/qwen4-mod/actions/workflows/checks.yml)
+[![Tests](https://github.com/idark7/qwenup/actions/workflows/checks.yml/badge.svg)](https://github.com/idark7/qwenup/actions/workflows/checks.yml)
 ![Platforms](https://img.shields.io/badge/macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-supported-0b1214)
 ![GPUs](https://img.shields.io/badge/Metal%20%C2%B7%20CUDA%20%C2%B7%20ROCm%20%C2%B7%20Vulkan-auto--detected-0b1214)
-[![Downloads](https://img.shields.io/github/downloads/idark7/qwen4-mod/total?label=downloads&color=6ff0c2)](https://github.com/idark7/qwen4-mod/releases)
-[![GitHub stars](https://img.shields.io/github/stars/idark7/qwen4-mod?style=social&label=Star)](https://github.com/idark7/qwen4-mod/stargazers)
+[![Downloads](https://img.shields.io/github/downloads/idark7/qwenup/total?label=downloads&color=6ff0c2)](https://github.com/idark7/qwenup/releases)
+[![GitHub stars](https://img.shields.io/github/stars/idark7/qwenup?style=social&label=Star)](https://github.com/idark7/qwenup/stargazers)
 
-[Website](https://sudipta.uk/qwen4-mod/) · [Install](#one-click-install) · [Coding agents](#connect-your-coding-agents) · [Troubleshooting](#troubleshooting)
+[Website](https://sudipta.uk/qwenup/) · [Install](#one-click-install) · [Coding agents](#connect-your-coding-agents) · [Troubleshooting](#troubleshooting)
 
-<img src="docs/images/dashboard.webp" alt="Qwen 4 Mod dashboard: detected hardware, model picker, offload and context sliders, live memory forecast" width="900">
+<img src="docs/images/dashboard.webp" alt="QwenUp dashboard: detected hardware, model picker, offload and context sliders, live memory forecast" width="900">
 
 </div>
 
 ### Install in one line
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/idark7/qwen4-mod/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/idark7/qwenup/main/install.sh | sh
 ```
 
 ```powershell
-irm https://raw.githubusercontent.com/idark7/qwen4-mod/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/idark7/qwenup/main/install.ps1 | iex
 ```
 
 The first line is for macOS, Linux and Android (Termux), the second for Windows PowerShell. A short guided setup detects your system and graphics card, confirms them with you, and asks before installing anything.
 
 ---
 
-Qwen 4 Mod checks what your machine can handle, downloads a Qwen4 model that fits, runs it with llama.cpp, and connects it to Codex, Claude Code, OMP, Hermes, Pi, OpenCode or any OpenAI-compatible app. Everything runs locally on your machine.
+QwenUp checks what your machine can handle, downloads a Qwen4 model that fits, runs it with llama.cpp, and connects it to Codex, Claude Code, OMP, Hermes, Pi, OpenCode or any OpenAI-compatible app. Everything runs locally on your machine.
 
-| You want to… | Qwen 4 Mod does it |
+| You want to… | QwenUp does it |
 | --- | --- |
 | **Stay in control** | You pick the model, quantization, GPU offload and context size, and see the memory cost before you load. It asks before it installs anything, runs on your machine, and nothing leaves it. |
 | **Find a model that fits** | Reads your RAM, free disk and GPU, then suggests a Qwen4 download your machine can actually run. |
@@ -61,8 +61,8 @@ Download this repository (**Code → Download ZIP**, then extract it), then:
 
 | On | Do this |
 | --- | --- |
-| **Mac** | Double-click **`Qwen 4 Mod.command`**. If macOS blocks it, right-click it and choose **Open**. |
-| **Windows** | Double-click **`Qwen 4 Mod.bat`**. |
+| **Mac** | Double-click **`QwenUp.command`**. If macOS blocks it, right-click it and choose **Open**. |
+| **Windows** | Double-click **`QwenUp.bat`**. |
 | **Linux** | In a terminal in the app folder, run `./install.sh`. |
 
 Or with one command in a terminal, from the app folder:
@@ -96,7 +96,7 @@ The installer guides you through five short steps:
 
 Then it installs Python packages into a private `.venv`, downloads llama.cpp (checking every file against its published checksum), checks that the build runs and sees your GPU, adds a shortcut if you want one, and opens the dashboard.
 
-**Afterwards**, use the same shortcut or command to start Qwen 4 Mod. It skips setup once installed.
+**Afterwards**, use the same shortcut or command to start QwenUp. It skips setup once installed.
 
 | To… | Run |
 | --- | --- |
@@ -111,7 +111,7 @@ On Windows, use `.\install.ps1` with the same options.
 > [!NOTE]
 > **No Python yet?** The installer offers to install it: Homebrew on Mac, winget on Windows, your package manager on Linux and `pkg` on Termux. Otherwise it opens the Python download page.
 >
-> **Installing from a URL:** the one-line commands at the top download the app into `~/Qwen4-Mod` (or `%USERPROFILE%\Qwen4-Mod`) and run the same installer. Git is not needed. Set `QWEN4_MOD_DIR` to install somewhere else.
+> **Installing from a URL:** the one-line commands at the top download the app into `~/QwenUp` (or `%USERPROFILE%\QwenUp`) and run the same installer. Git is not needed. Set `QWENUP_DIR` to install somewhere else.
 
 ---
 
@@ -140,7 +140,7 @@ Prefer to do each step yourself? Follow this section. Otherwise skip to [First r
 
 ### Step 1 · Get the app
 
-On GitHub, choose **Code → Download ZIP** and extract it (or use your clone). The right folder contains `qwen4-mod.py` and `requirements.txt`.
+On GitHub, choose **Code → Download ZIP** and extract it (or use your clone). The right folder contains `qwenup.py` and `requirements.txt`.
 
 ### Step 2 · Check Python
 
@@ -166,8 +166,8 @@ Both builds need **macOS 13.3 or later**. Apple Silicon uses Metal for speed. On
 Extract the **whole** archive, move the folder inside the app folder and rename it **`runtime`**. You should end up with:
 
 ```text
-Qwen 4 Mod/
-├── qwen4-mod.py
+QwenUp/
+├── qwenup.py
 ├── requirements.txt
 └── runtime/
     ├── llama-server      ← keep it beside its bundled libraries
@@ -184,7 +184,7 @@ In Terminal, type `cd ` (with a space). Drag the app folder from Finder onto the
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
 ./runtime/llama-server --version
-.venv/bin/python qwen4-mod.py
+.venv/bin/python qwenup.py
 ```
 
 Your browser opens **<http://127.0.0.1:8091/>**. If it doesn't, open that address yourself. Keep the Terminal window open while you use the app.
@@ -192,7 +192,7 @@ Your browser opens **<http://127.0.0.1:8091/>**. If it doesn't, open that addres
 **Next time**, you only need:
 
 ```sh
-.venv/bin/python qwen4-mod.py
+.venv/bin/python qwenup.py
 ```
 
 > [!TIP]
@@ -212,7 +212,7 @@ Your browser opens **<http://127.0.0.1:8091/>**. If it doesn't, open that addres
 ```powershell
 py -3 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe qwen4-mod.py --llama-server "C:\path\to\llama-server.exe"
+.\.venv\Scripts\python.exe qwenup.py --llama-server "C:\path\to\llama-server.exe"
 ```
 
 **Linux**
@@ -220,7 +220,7 @@ py -3 -m venv .venv
 ```sh
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
-.venv/bin/python qwen4-mod.py --llama-server "/path/to/llama-server"
+.venv/bin/python qwenup.py --llama-server "/path/to/llama-server"
 ```
 
 You can leave out `--llama-server` if `llama-server` is on your PATH or in the app's `runtime/` folder.
@@ -314,7 +314,7 @@ The dashboard shows your actual port and context. Test the connection with:
 curl http://127.0.0.1:8080/v1/models
 ```
 
-The model ID stays `qwen4-mod` when you switch models, so you set it up once. If you used an earlier release, update the model ID once. For what the API supports, see the [llama.cpp server docs](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md).
+The model ID stays `qwen4-mod` when you switch models, so you set it up once. It keeps the project's earlier name, Qwen 4 Mod, so setups made before the rename to QwenUp keep working, and so do the profile names and the `.qwen4-mod/` folder. If you used an earlier release, update the model ID once. For what the API supports, see the [llama.cpp server docs](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md).
 
 ### Changing the API port
 
@@ -324,7 +324,7 @@ Unload the model, enter a free **Inference API port** under **Coding agents** an
 
 ## Long agent tasks without losing work
 
-Agents send their instructions, tools and the whole conversation with every request. If that grows beyond the model's **context**, the request fails and the agent can lose its work. Qwen 4 Mod prevents this in three ways.
+Agents send their instructions, tools and the whole conversation with every request. If that grows beyond the model's **context**, the request fails and the agent can lose its work. QwenUp prevents this in three ways.
 
 ### 1. Enough context
 
@@ -368,9 +368,9 @@ Codex and Hermes get the rules from their `qwen4-mod` profile. The Claude Code, 
 | Problem | Fix |
 | --- | --- |
 | `python3: command not found`, or Python is too old | Install Python 3.10+ and open a new Terminal window. |
-| `requirements.txt` or `qwen4-mod.py` not found | You're in the wrong folder. `cd` into the app folder. Check with `ls` (Mac/Linux) or `Get-ChildItem` (PowerShell). |
+| `requirements.txt` or `qwenup.py` not found | You're in the wrong folder. `cd` into the app folder. Check with `ls` (Mac/Linux) or `Get-ChildItem` (PowerShell). |
 | `llama-server` is missing, says `bad CPU type`, or a library is missing | Download the archive that matches your CPU and OS. Keep all extracted files together. Test with `./runtime/llama-server --version`. |
-| Setup shows CPU only | Run `./runtime/llama-server --list-devices`. Install a build for your GPU, then restart Qwen 4 Mod. |
+| Setup shows CPU only | Run `./runtime/llama-server --list-devices`. Install a build for your GPU, then restart QwenUp. |
 | My model isn't in the list | Make sure the whole download is in the models folder shown in the dashboard. Keep split parts together with their original names. |
 | Vision isn't available | Put the matching `mmproj-*.gguf` in the same folder as the model and make sure it finished downloading. |
 | An agent loses its work and starts over | Load with 64k context or more, then click **Update existing configurations**. Launch Claude Code, OMP and Pi with the copied command so they get the working rules. |
@@ -384,10 +384,10 @@ Codex and Hermes get the rules from their `qwen4-mod` profile. The Claude Code, 
 
 | To… | Do this |
 | --- | --- |
-| Start the app | `.venv/bin/python qwen4-mod.py` from the app folder |
+| Start the app | `.venv/bin/python qwenup.py` from the app folder |
 | Free model memory, keep the dashboard | Click **Unload** |
 | Quit everything | Press **Ctrl+C** in the Terminal running the app. This also stops its model. |
-| See all options | `.venv/bin/python qwen4-mod.py --help` |
+| See all options | `.venv/bin/python qwenup.py --help` |
 
 Settings and logs are kept in `.qwen4-mod/` inside the app folder. The dashboard and API listen on `127.0.0.1` only, so other computers can't reach them.
 
@@ -408,7 +408,7 @@ Settings and logs are kept in `.qwen4-mod/` inside the app folder. The dashboard
 Give each copy its own ports and folders:
 
 ```sh
-.venv/bin/python qwen4-mod.py \
+.venv/bin/python qwenup.py \
   --port 18091 --server-port 18080 \
   --data-dir portable-state --models portable-models
 ```
@@ -438,8 +438,8 @@ The tests use temporary files, local ports and a mock inference server. They lea
 
 Bug reports, hardware reports and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). The most useful thing you can share is the output of `./install.sh --dry-run` from your machine, so the installer learns about more hardware.
 
-If Qwen 4 Mod is useful to you, a ⭐ on GitHub helps other people find it.
+If QwenUp is useful to you, a ⭐ on GitHub helps other people find it.
 
 ## License and credits
 
-[MIT](LICENSE) © [Sudipta Banerjee](https://sudipta.uk). Built on [llama.cpp](https://github.com/ggml-org/llama.cpp). Qwen is a trademark of Alibaba Cloud. Qwen 4 Mod is an independent project and is not affiliated with Alibaba Cloud or the llama.cpp project.
+[MIT](LICENSE) © [Sudipta Banerjee](https://sudipta.uk). Built on [llama.cpp](https://github.com/ggml-org/llama.cpp). Qwen is a trademark of Alibaba Cloud. QwenUp is an independent project and is not affiliated with Alibaba Cloud or the llama.cpp project.

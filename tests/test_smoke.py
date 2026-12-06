@@ -11,7 +11,7 @@ from unittest.mock import patch
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
-APP = Path(__file__).resolve().parents[1] / "qwen4-mod.py"
+APP = Path(__file__).resolve().parents[1] / "qwenup.py"
 
 
 def listener():
@@ -135,7 +135,7 @@ HTTPServer(("127.0.0.1", int(sys.argv[1])), Handler).serve_forever()
                             req = Request(url + path)
                         else:
                             req = Request(url + path, json.dumps(payload).encode(), {
-                                "Content-Type": "application/json", "X-Qwen4-Mod": "1",
+                                "Content-Type": "application/json", "X-QwenUp": "1",
                             })
                         with urlopen(req, timeout=15) as reply:
                             return reply.read()
@@ -154,7 +154,7 @@ HTTPServer(("127.0.0.1", int(sys.argv[1])), Handler).serve_forever()
                         self.fail("Expected dashboard state did not arrive.")
 
                     state = await_state(lambda state: state["server"]["phase"] == "stopped")
-                    self.assertIn(b"Qwen 4 Mod", request("/"))
+                    self.assertIn(b"QwenUp", request("/"))
                     self.assertEqual(state["connection"]["url"], f"http://127.0.0.1:{inference_port}")
                     self.assertEqual(state["connection"]["modelId"], "qwen4-mod")
                     profiles = json.loads(request("/api/agent-configs"))

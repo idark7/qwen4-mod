@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Qwen 4 Mod installer.
+"""QwenUp installer.
 
 Works out what this computer is (system, processor, memory, graphics), confirms it with
 you, asks how you will use Qwen4, then installs the Python environment and the matching
@@ -28,7 +28,7 @@ import urllib.request
 import zipfile
 
 if sys.version_info < (3, 10):
-    sys.exit('Qwen 4 Mod needs Python 3.10 or later. This is Python %d.%d.' % sys.version_info[:2])
+    sys.exit('QwenUp needs Python 3.10 or later. This is Python %d.%d.' % sys.version_info[:2])
 
 APP = pathlib.Path(__file__).resolve().parent
 DATA = APP / '.qwen4-mod'
@@ -597,7 +597,7 @@ def fetch(url, target, size, label):
         with open(target, 'wb') as handle:
             done, stalls = 0, 0
             while done < size:
-                headers = {'User-Agent': 'qwen4-mod-installer'}
+                headers = {'User-Agent': 'qwenup-installer'}
                 if done:
                     headers['Range'] = f'bytes={done}-'
                 with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=60) as response:
@@ -809,27 +809,27 @@ def desktop_folder():
 
 def create_shortcut(os_name):
     if os_name == 'macos':
-        path = desktop_folder() / 'Qwen 4 Mod.command'
+        path = desktop_folder() / 'QwenUp.command'
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(f'#!/bin/sh\ncd {shell_quote(str(APP))} && exec ./install.sh "$@"\n', encoding='utf-8')
         path.chmod(0o755)
         return path
     if os_name == 'windows':
-        path = desktop_folder() / 'Qwen 4 Mod.lnk'
+        path = desktop_folder() / 'QwenUp.lnk'
         path.parent.mkdir(parents=True, exist_ok=True)
         script = ('$s = (New-Object -ComObject WScript.Shell).CreateShortcut($env:Q4_LINK); '
                   '$s.TargetPath = $env:Q4_TARGET; $s.WorkingDirectory = $env:Q4_DIR; '
-                  '$s.Description = "Start Qwen 4 Mod"; $s.Save()')
-        environment = {**os.environ, 'Q4_LINK': str(path), 'Q4_TARGET': str(APP / 'Qwen 4 Mod.bat'), 'Q4_DIR': str(APP)}
+                  '$s.Description = "Start QwenUp"; $s.Save()')
+        environment = {**os.environ, 'Q4_LINK': str(path), 'Q4_TARGET': str(APP / 'QwenUp.bat'), 'Q4_DIR': str(APP)}
         subprocess.run(['powershell', '-NoProfile', '-Command', script], env=environment, capture_output=True, check=True)
         return path
     if os_name == 'linux':
         applications = pathlib.Path(os.environ.get('XDG_DATA_HOME') or pathlib.Path.home() / '.local' / 'share') / 'applications'
         applications.mkdir(parents=True, exist_ok=True)
         launcher = str(APP / 'install.sh').replace('\\', '\\\\').replace('"', '\\"').replace('`', '\\`').replace('$', '\\$')
-        entry = ('[Desktop Entry]\nType=Application\nName=Qwen 4 Mod\nComment=Run Qwen4 locally\n'
+        entry = ('[Desktop Entry]\nType=Application\nName=QwenUp\nComment=Run Qwen4 locally\n'
                  f'Exec="{launcher}"\nPath={APP}\nTerminal=true\nCategories=Development;\n')
-        path = applications / 'qwen4-mod.desktop'
+        path = applications / 'qwenup.desktop'
         path.write_text(entry, encoding='utf-8')
         path.chmod(0o755)
         return path
@@ -841,7 +841,7 @@ def shell_quote(text):
 
 
 def start_command(state, extra=()):
-    command = [str(venv_python()), str(APP / 'qwen4-mod.py')]
+    command = [str(venv_python()), str(APP / 'qwenup.py')]
     if state.get('models'):
         command += ['--models', state['models']]
     if state.get('llamaServer'):
@@ -853,7 +853,7 @@ def start(state, extra):
     port = next((extra[i + 1] for i, item in enumerate(extra[:-1]) if item == '--port'), None)
     address = f'http://127.0.0.1:{port}/' if port else DASHBOARD
     say()
-    say(bold('Starting Qwen 4 Mod.') + f' The dashboard opens in your browser ({address}).')
+    say(bold('Starting QwenUp.') + f' The dashboard opens in your browser ({address}).')
     say('Keep this window open while you use it. Press Ctrl+C here to quit.')
     say()
     command = start_command(state, extra)
@@ -864,9 +864,9 @@ def start(state, extra):
 
 def how_to_start(os_name):
     if os_name == 'macos':
-        return 'double-click "Qwen 4 Mod.command" in the app folder, or run ./install.sh'
+        return 'double-click "QwenUp.command" in the app folder, or run ./install.sh'
     if os_name == 'windows':
-        return 'double-click "Qwen 4 Mod.bat" in the app folder, or run .\\install.ps1'
+        return 'double-click "QwenUp.bat" in the app folder, or run .\\install.ps1'
     return 'run ./install.sh in the app folder'
 
 
@@ -923,7 +923,7 @@ def choose_agents(args, system):
     for number, key in enumerate(keys, 1):
         found = green('installed') if key in system['agents'] else dim('not found')
         say(f'  {number}) {AGENTS[key]:<12} {found}')
-    say(dim('  Only a separate Qwen 4 Mod profile is added. Your normal agent settings stay as they are.'))
+    say(dim('  Only a separate QwenUp profile is added. Your normal agent settings stay as they are.'))
     preset = ','.join(str(keys.index(key) + 1) for key in system['agents']) or 'all'
     while True:
         chosen = parse_selection(ask(f'Agents to set up: numbers like 1,3, or all, or none [Enter = {preset}]', preset) or preset, keys)
@@ -975,7 +975,7 @@ def onboarding(args, previous):
     shortcut = False
     if system['os'] in ('macos', 'windows', 'linux'):
         place = {'macos': 'on your Desktop', 'windows': 'on your Desktop', 'linux': 'in your applications menu'}[system['os']]
-        shortcut = args.shortcut if args.shortcut is not None else ask_yes(f'Add a Qwen 4 Mod shortcut {place}?', True)
+        shortcut = args.shortcut if args.shortcut is not None else ask_yes(f'Add a QwenUp shortcut {place}?', True)
 
     heading(5, total, 'Review')
     runtime_text = f'{option.label} · {size_text(option.size)} download' if option.assets else own
@@ -1011,7 +1011,7 @@ def onboarding(args, previous):
         except (OSError, subprocess.SubprocessError) as error:
             say(yellow(f'  Could not create the shortcut: {error}'))
     say()
-    say(green(bold('Qwen 4 Mod is installed.')))
+    say(green(bold('QwenUp is installed.')))
     say(f'  Next time, {how_to_start(system["os"])}.')
     say('  In the dashboard, the Setup guide suggests a model that fits and downloads it for you.')
     return state
@@ -1031,7 +1031,7 @@ def dry_run():
 
 def main(argv=None):
     global AUTO, COLOR
-    parser = argparse.ArgumentParser(description='Install and start Qwen 4 Mod. Other options are passed on to the app.')
+    parser = argparse.ArgumentParser(description='Install and start QwenUp. Other options are passed on to the app.')
     parser.add_argument('--yes', '-y', action='store_true', help='accept the recommended answers without asking')
     parser.add_argument('--reconfigure', action='store_true', help='run the setup again even if already installed')
     parser.add_argument('--dry-run', action='store_true', help='only show what is detected and recommended')
@@ -1058,10 +1058,10 @@ def main(argv=None):
     state = load_state()
     if installed(state) and not args.reconfigure:
         if args.no_start:
-            say('Qwen 4 Mod is already installed. Run with --reconfigure to change the setup.')
+            say('QwenUp is already installed. Run with --reconfigure to change the setup.')
             return 0
         start(state, extra)
-    say(bold('Welcome to Qwen 4 Mod'))
+    say(bold('Welcome to QwenUp'))
     say('This sets up everything to run Qwen4 on this computer. It takes a few minutes.')
     if AUTO and not args.yes:
         say(dim('No keyboard input is available, so the recommended answers are used.'))
@@ -1076,7 +1076,7 @@ def main(argv=None):
         say(red(f'Installation could not finish: {error}'))
         say('Fix the problem above, then run the installer again. Finished steps are skipped.')
         return 1
-    if not args.no_start and ask_yes('Open Qwen 4 Mod now?', True):
+    if not args.no_start and ask_yes('Open QwenUp now?', True):
         start(state, extra)
     return 0
 

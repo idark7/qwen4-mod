@@ -1,5 +1,5 @@
 name: Hardware report
-description: Tell us how Qwen 4 Mod runs on your computer, good or bad.
+description: Tell us how QwenUp runs on your computer, good or bad.
 title: "[Hardware] "
 labels: [hardware]
 body:
