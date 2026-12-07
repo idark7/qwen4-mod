@@ -29,7 +29,7 @@ class AgentConfigTests(unittest.TestCase):
             self.assertFalse((home / '.codex').exists())
 
             added = configs.review(endpoint, alias, 'add', AGENTS)
-            self.assertTrue(all(item['changed'] == 1 and not item['errors'] for item in added), added)
+            self.assertTrue(all(item['changed'] == len(item['files']) and not item['errors'] for item in added), added)
             self.assertIn(original, managed.read_text(encoding='utf-8'))
             backups = list(managed.parent.glob('models.yml.qwen4-backup-*'))
             self.assertEqual(len(backups), 1)
@@ -40,6 +40,8 @@ class AgentConfigTests(unittest.TestCase):
             self.assertTrue(all(item['changed'] == 1 and not item['errors'] for item in updated), updated)
             for item in updated:
                 for file in item['files']:
+                    if file['path'].endswith('.claude.json'):
+                        continue  # Claude Code's own state file holds no endpoint.
                     text = Path(file['path']).read_text(encoding='utf-8')
                     self.assertIn(new_endpoint, text)
                     self.assertIn(alias, text)
@@ -75,7 +77,7 @@ class AgentConfigTests(unittest.TestCase):
             limits = agent_limits(65536)
             self.assertEqual(limits, {'context': 65536, 'output': 16384, 'compactAt': 49152})
 
-            codex = tomlkit.parse((home / '.codex' / 'qwen4-mod.config.toml').read_text(encoding='utf-8'))
+            codex = tomlkit.parse((root / 'app files' / 'agent-profiles' / 'codex-home' / 'config.toml').read_text(encoding='utf-8'))
             self.assertEqual((codex['model_context_window'], codex['model_auto_compact_token_limit']), (65536, 49152))
             self.assertTrue(codex['developer_instructions'].startswith(RULES_MARKER))
             self.assertEqual(codex['model_reasoning_effort'], 'none')  # The server runs with reasoning off.
@@ -99,6 +101,13 @@ class AgentConfigTests(unittest.TestCase):
             rules = root / 'app files' / 'agent-profiles' / 'working-rules.md'
             self.assertTrue(rules.read_text(encoding='utf-8').startswith(RULES_MARKER))
             commands = {item['id']: item['command'] for item in added}
+            # Codex and Claude Code run in their own settings folders, away from the user's skills and plugins.
+            self.assertIn('CODEX_HOME=', commands['codex'])
+            self.assertIn('CLAUDE_CONFIG_DIR=', commands['claude'])
+            self.assertFalse((home / '.codex').exists())
+            self.assertTrue(json.loads((root / 'app files' / 'agent-profiles' / 'claude-home' / '.claude.json')
+                                       .read_text(encoding='utf-8'))['hasCompletedOnboarding'])
+            self.assertIn('--thinking off --offline', commands['omp'])
             for agent in ('claude', 'omp', 'pi'):
                 self.assertIn('--append-system-prompt', commands[agent])
                 self.assertIn(str(rules), commands[agent])
@@ -108,14 +117,14 @@ class AgentConfigTests(unittest.TestCase):
             for item in changed:
                 self.assertIn('update', {file['status'] for file in item['files']}, item['id'])
             configs.review(endpoint, 'qwen4-mod', 'update', AGENTS, 131072)
-            codex = tomlkit.parse((home / '.codex' / 'qwen4-mod.config.toml').read_text(encoding='utf-8'))
+            codex = tomlkit.parse((root / 'app files' / 'agent-profiles' / 'codex-home' / 'config.toml').read_text(encoding='utf-8'))
             self.assertEqual(codex['model_context_window'], 131072)
 
     def test_user_instructions_are_never_replaced(self):
         with tempfile.TemporaryDirectory() as directory, patch.dict(os.environ, {}, clear=True):
             home = Path(directory)
             configs = AgentConfigs(home, home / 'app data', home / 'models')
-            path = home / '.codex' / 'qwen4-mod.config.toml'
+            path = home / 'app data' / 'agent-profiles' / 'codex-home' / 'config.toml'
             path.parent.mkdir(parents=True)
             path.write_text('developer_instructions = "My own rules"\n', encoding='utf-8')
             configs.review('http://127.0.0.1:8092', 'qwen4-mod', 'update', ['codex'], 65536)

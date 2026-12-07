@@ -88,6 +88,10 @@
   button.primary, .button.primary { color:#081711; background:linear-gradient(125deg,#8affca,#46e9a2); border-color:#77fccc; box-shadow:0 0 24px #5df4aa28; }
   .button { display:inline-block; border:1px solid var(--line); border-radius:9px; padding:8px 14px; font-weight:650; }
   .button:hover { text-decoration:none; }
+  .star-link { display:inline-flex; align-items:center; gap:7px; color:#ffe39a; border-color:#a8873d; background:#2a2414; }
+  .star-link:hover { color:#fff0c2; box-shadow:0 0 18px #ffd35a30; }
+  .star-link .star-count { padding:1px 7px; border-radius:999px; background:#ffd35a22; font:600 12px ui-monospace,monospace; }
+  .star-link .star-count:empty { display:none; }
   .button[aria-disabled="true"] { opacity:.48; cursor:default; box-shadow:none; transform:none; }
   #local .actions > * { padding:7px 11px; font-size:13px; }
   .launcher { display:grid; grid-template-columns:repeat(auto-fit,minmax(108px,1fr)); gap:8px; }
@@ -417,6 +421,9 @@
       </div>
     </div>
     <div class="toolbar-actions">
+      <a class="button star-link" id="starLink" href="https://github.com/idark7/qwenup" target="_blank" rel="noopener"
+         title="QwenUp is free and open source. A star on GitHub helps other people find it.">
+        <span aria-hidden="true">★</span> Star on GitHub <span class="star-count" id="starCount"></span></a>
       <button type="button" id="openSetup" disabled>Setup guide</button>
       <button class="primary" id="startButton" disabled>Load model</button>
     </div>
@@ -2358,6 +2365,17 @@ refreshDownloads();
 setInterval(refresh, 2000);
 setInterval(refreshDownloads, 1200);
 window.addEventListener('resize', drawTrend);
+</script>
+<script>
+// The star count is a nice-to-have: if GitHub can't be reached, the button still works without it.
+fetch('https://api.github.com/repos/idark7/qwenup', {headers: {Accept: 'application/vnd.github+json'}})
+  .then(response => response.ok ? response.json() : null)
+  .then(repo => {
+    if (repo && Number.isFinite(repo.stargazers_count)) {
+      document.getElementById('starCount').textContent = repo.stargazers_count.toLocaleString();
+    }
+  })
+  .catch(() => {});
 </script>
 </body>
 </html>

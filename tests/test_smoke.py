@@ -58,6 +58,9 @@ class PortableDashboardTest(unittest.TestCase):
                 command = command_for(app["DEFAULT_SETTINGS"], {"path": weights, "projectorPath": None})
                 self.assertEqual(command[command.index("-m") + 1], weights)
                 self.assertEqual(command[command.index("--alias") + 1], "qwen4-mod")
+                # Thinking is off, with Qwen's matching sampling so answers do not think out loud.
+                self.assertEqual(command[command.index("--reasoning") + 1], "off")
+                self.assertEqual(command[command.index("--presence-penalty") + 1], "1.5")
 
     def test_recommendations_follow_detected_hardware(self):
         profile = runpy.run_path(str(APP))["recommend_profile"]

@@ -121,6 +121,10 @@ def command_for(settings, model):
         '--host', '127.0.0.1', '--port', str(SERVER_PORT), '--parallel', '1',
         '-c', str(settings['contextTokens']), '--gpu-layers', gpu_layers,
         '--lazy-mode', 'on' if settings.get('ssdOffload') else 'auto', '--reasoning', 'off',
+        '--reasoning-effort', 'off',
+        # Qwen's recommended sampling with thinking off. llama.cpp's defaults make Qwen4 think out loud in its answers.
+        # A client that sends its own values still overrides these.
+        '--temp', '0.7', '--top-p', '0.8', '--top-k', '20', '--min-p', '0', '--presence-penalty', '1.5',
     ]
     if settings.get('ssdOffload'):
         command += ['--load-mode', 'mmap', '-ot', 'per_layer_token_embd=CPU']

@@ -63,6 +63,19 @@ def quote_path(path):
     return shlex.quote(str(path))
 
 
+def with_env(name, path, command):
+    """A launch command that points one environment variable at a folder, for the user's shell."""
+    if os.name == 'nt':
+        return f'$env:{name}={quote_path(path)}; {command}'
+    return f'{name}={quote_path(path)} {command}'
+
+
+def claude_home_state(document, url, model, limits):
+    """Claude Code's own state file in the QwenUp folder: skip the first-run sign-in and theme screens."""
+    document['hasCompletedOnboarding'] = True
+    return True
+
+
 def local_endpoint(value):
     if not isinstance(value, str):
         return False
@@ -278,7 +291,6 @@ class AgentConfigs:
 
     def targets(self):
         home = self.home
-        codex_home = pathlib.Path(os.environ.get('CODEX_HOME') or home / '.codex')
         pi_dir = pathlib.Path(os.environ.get('PI_CODING_AGENT_DIR') or home / '.pi' / 'agent')
         omp_dir = home / '.omp' / 'agent'
         open_code = pathlib.Path(os.environ.get('XDG_CONFIG_HOME') or home / '.config') / 'opencode'
@@ -288,19 +300,25 @@ class AgentConfigs:
         if os.environ.get('OPENCODE_CONFIG'):
             open_code_path = pathlib.Path(os.environ['OPENCODE_CONFIG'])
         hermes_home = home / '.hermes'
-        claude = self.data_dir / 'agent-profiles' / 'claude.json'
+        profiles = self.data_dir / 'agent-profiles'
+        claude = profiles / 'claude.json'
+        # Codex and Claude Code get their own settings folders. Inside the user's main ones, their skills, plugins,
+        # hooks and tools reach the local model too, which then talks itself through every reply.
+        codex_home, claude_home = profiles / 'codex-home', profiles / 'claude-home'
         managed_hermes = hermes_home / 'profiles' / 'qwen4-mod' / 'config.yaml'
         claude_path, rules = quote_path(claude), quote_path(self.rules_file)
         return {
-            'codex': ('codex --profile qwen4-mod', [
-                Target(codex_home / 'qwen4-mod.config.toml', codex_profile),
+            'codex': (with_env('CODEX_HOME', codex_home, 'codex'), [
+                Target(codex_home / 'config.toml', codex_profile),
                 Target(self.models_dir / 'codex-home' / 'config.toml',
                        lambda doc, url, model, limits: codex_profile(doc, url, model, limits, 'local_qwen4', True),
                        existing_only=True),
             ]),
-            'claude': (f'claude --settings {claude_path} --model qwen4-mod --append-system-prompt-file {rules}',
-                       [Target(claude, claude_profile)]),
-            'omp': (f'omp --model qwen4-gguf/qwen4-mod --append-system-prompt {rules}', [
+            'claude': (with_env('CLAUDE_CONFIG_DIR', claude_home,
+                                f'claude --settings {claude_path} --model qwen4-mod --append-system-prompt-file {rules}'),
+                       [Target(claude, claude_profile),
+                        Target(claude_home / '.claude.json', claude_home_state)]),
+            'omp': (f'omp --model qwen4-gguf/qwen4-mod --thinking off --offline --append-system-prompt {rules}', [
                 Target(omp_dir / 'models.yml', pi_provider, lambda doc: PROVIDER in doc.get('providers', {})),
                 Target(omp_dir / 'config.yml', lambda doc, url, model, limits: pi_default(doc, url, model, limits, omp=True),
                        existing_only=True),
@@ -310,7 +328,7 @@ class AgentConfigs:
                 Target(hermes_home / 'config.yaml',
                        lambda doc, url, model, limits: hermes_profile(doc, url, model, limits, True), existing_only=True),
             ]),
-            'pi': (f'pi --provider qwen4-gguf --model qwen4-mod --append-system-prompt {rules}', [
+            'pi': (f'pi --provider qwen4-gguf --model qwen4-mod --thinking off --append-system-prompt {rules}', [
                 Target(pi_dir / 'models.json', pi_provider, lambda doc: PROVIDER in doc.get('providers', {})),
                 Target(pi_dir / 'settings.json', pi_default, existing_only=True),
             ]),
