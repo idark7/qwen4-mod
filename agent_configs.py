@@ -291,7 +291,6 @@ class AgentConfigs:
 
     def targets(self):
         home = self.home
-        pi_dir = pathlib.Path(os.environ.get('PI_CODING_AGENT_DIR') or home / '.pi' / 'agent')
         omp_dir = home / '.omp' / 'agent'
         open_code = pathlib.Path(os.environ.get('XDG_CONFIG_HOME') or home / '.config') / 'opencode'
         open_code_path = open_code / 'opencode.json'
@@ -302,9 +301,9 @@ class AgentConfigs:
         hermes_home = home / '.hermes'
         profiles = self.data_dir / 'agent-profiles'
         claude = profiles / 'claude.json'
-        # Codex and Claude Code get their own settings folders. Inside the user's main ones, their skills, plugins,
-        # hooks and tools reach the local model too, which then talks itself through every reply.
-        codex_home, claude_home = profiles / 'codex-home', profiles / 'claude-home'
+        # Codex, Claude Code and Pi get their own settings folders. Inside the user's main ones, their skills, plugins,
+        # extensions, hooks and tools reach the local model too, which then talks itself through every reply.
+        codex_home, claude_home, pi_dir = profiles / 'codex-home', profiles / 'claude-home', profiles / 'pi-agent'
         managed_hermes = hermes_home / 'profiles' / 'qwen4-mod' / 'config.yaml'
         claude_path, rules = quote_path(claude), quote_path(self.rules_file)
         return {
@@ -328,9 +327,13 @@ class AgentConfigs:
                 Target(hermes_home / 'config.yaml',
                        lambda doc, url, model, limits: hermes_profile(doc, url, model, limits, True), existing_only=True),
             ]),
-            'pi': (f'pi --provider qwen4-gguf --model qwen4-mod --thinking off --append-system-prompt {rules}', [
+            'pi': (f'pi --agent-dir {quote_path(pi_dir)} --provider qwen4-gguf --model qwen4-mod --thinking off '
+                   f'--append-system-prompt {rules}', [
                 Target(pi_dir / 'models.json', pi_provider, lambda doc: PROVIDER in doc.get('providers', {})),
-                Target(pi_dir / 'settings.json', pi_default, existing_only=True),
+                # Set up before Pi had its own folder: keep that copy in step too.
+                Target(pathlib.Path(os.environ.get('PI_CODING_AGENT_DIR') or home / '.pi' / 'agent') / 'models.json',
+                       lambda doc, *args: PROVIDER in doc.get('providers', {}) and pi_provider(doc, *args),
+                       lambda doc: PROVIDER in doc.get('providers', {}), existing_only=True),
             ]),
             'opencode': ('opencode --model qwen4-gguf/qwen4-mod', [
                 Target(open_code_path, opencode_provider, lambda doc: PROVIDER in doc.get('provider', {})),

@@ -294,10 +294,10 @@ The low-memory profile uses a 64k context, 40 CPU expert layers, vision off and 
 
 To set up or update several agents at once, use **Manage coding-agent configurations**.
 
-Your normal agent setup is not touched. Codex and Claude Code run from their own settings folders inside the app's data, so your skills, plugins, hooks and MCP tools don't load into the local model. Those add thousands of tokens and make Qwen4 narrate its thinking. Hermes gets a separate `qwen4-mod` profile. OMP, Pi and OpenCode get a `qwen4-gguf` provider, and OMP and Pi start with thinking off. Each changed file gets a backup next to it.
+Your normal agent setup is not touched. Codex, Claude Code and Pi run from their own settings folders inside the app's data, so your skills, plugins, hooks and MCP tools don't load into the local model. Those add thousands of tokens and make Qwen4 narrate its thinking. Hermes gets a separate `qwen4-mod` profile. OMP and OpenCode get a `qwen4-gguf` provider, and OMP and Pi start with thinking off. Each changed file gets a backup next to it.
 
 > [!TIP]
-> Codex and Claude Code start fresh in their own folders, so sign-ins and history from your normal setup don't appear there. They don't need a sign-in to use the local model.
+> Codex, Claude Code and Pi start fresh in their own folders, so sign-ins and history from your normal setup don't appear there. They don't need a sign-in to use the local model.
 
 > [!NOTE]
 > OpenCode files with comments or trailing commas may need a manual edit.

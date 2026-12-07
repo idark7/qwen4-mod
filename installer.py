@@ -37,7 +37,7 @@ RUNTIME = APP / 'runtime'
 VENV = APP / '.venv'
 DEFAULT_MODELS = APP / 'models'
 WORK = DATA / 'installer'
-BUILD = 'b12973'
+BUILD = 'b13041'
 RELEASE_URL = f'https://github.com/ggml-org/llama.cpp/releases/download/{BUILD}/'
 DEFAULT_API_PORT = 8080
 DASHBOARD = 'http://127.0.0.1:8091/'
@@ -45,40 +45,40 @@ AGENTS = {'codex': 'Codex', 'claude': 'Claude Code', 'omp': 'OMP', 'hermes': 'He
 
 # Every llama.cpp download the installer may use, pinned to the tested build: name -> (sha256, bytes).
 ASSETS = {
-    'cudart-llama-b12973-bin-ubuntu-cuda-12.8-x64.tar.gz': ('3e17b4e70e317ae2074fa100e1483526e9666b557eea2b7ec156a0f5d231738b', 594373582),
-    'cudart-llama-b12973-bin-ubuntu-cuda-13.5-arm64.tar.gz': ('1b452a16d6629ca63438e91bd00a5c72f24e81279f76fde81e2cd64f92fb8d7b', 559873929),
-    'cudart-llama-b12973-bin-ubuntu-cuda-13.5-x64.tar.gz': ('49d8fbbb37ac0f1c1ce8e3a167f3287b8c89f12940d3fc7b22ac827989ae9f14', 444078976),
+    'cudart-llama-b13041-bin-ubuntu-cuda-12.8-x64.tar.gz': ('afbcd285b362cb4bf58c2c8d7afb1b07c0191535f88304251cda4c5a7d59061b', 594379645),
+    'cudart-llama-b13041-bin-ubuntu-cuda-13.5-arm64.tar.gz': ('ca4d32cb558f53188ec86ef158aeb00dd5c40f27c5a447d788f52a354ade78b3', 559873942),
+    'cudart-llama-b13041-bin-ubuntu-cuda-13.5-x64.tar.gz': ('4bbafcdcc56dffccb9a9159eba700d19724e8da10c428c60c8d810069e1060dd', 444080276),
     'cudart-llama-bin-win-cuda-12.4-x64.zip': ('8c79a9b226de4b3cacfd1f83d24f962d0773be79f1e7b75c6af4ded7e32ae1d6', 391443627),
     'cudart-llama-bin-win-cuda-13.5-arm64.zip': ('f89e7b2457f627d052dd99f42205ddfd01964454809754cdc649cffc74320dca', 278821062),
     'cudart-llama-bin-win-cuda-13.5-x64.zip': ('c2bf4cc202bfbaaa7a0b75f5082457c3811326947bb216059b72839d844e9cba', 426314199),
-    'llama-b12973-bin-android-arm64-snapdragon.tar.gz': ('b65802a11c0503bccd8a792acdeeba1776df36c4f9bfdef59405f6c12b244787', 72207715),
-    'llama-b12973-bin-android-arm64.tar.gz': ('c360bfe9a20c6ac1617bc43cecd97650f17ba9a56fdda51b72f5799fb6b0ad5f', 84120837),
-    'llama-b12973-bin-linux-arm64-snapdragon.tar.gz': ('dc48b12957ad489a828cfd9e09c642389196920b0e7aee23e3e36a15a0a5a855', 28709860),
-    'llama-b12973-bin-macos-arm64.tar.gz': ('532a020383a8f6a6431a5ea84bf8c65e5cfa8e6be6a89d1f6ef40d5a283b366e', 17065928),
-    'llama-b12973-bin-macos-x64.tar.gz': ('2a80b40f2e5aab0fea20d3bd06e9ab3cae88188d15dcc2d5957609b08b2365b3', 12778121),
-    'llama-b12973-bin-ubuntu-arm64.tar.gz': ('465f5a667489d0f5505cafe40157e19b85d41cc1850cf3cac4d8e5189933d265', 19311484),
-    'llama-b12973-bin-ubuntu-cuda-12.8-x64.tar.gz': ('82b3f9079add7d141315bb194bd8b2e875b8c00f1960f9e16227be2a38733f36', 229761544),
-    'llama-b12973-bin-ubuntu-cuda-13.5-arm64.tar.gz': ('ceaf333fde37ab7c14a4a7a7f99f4a3b8505f2f1e5af9545443828b4fa19364e', 228559452),
-    'llama-b12973-bin-ubuntu-cuda-13.5-x64.tar.gz': ('095fc3cc21193ad7a809d6d45c0c74d9a37244975c011e7e691ef6fa57b084fa', 233674501),
-    'llama-b12973-bin-ubuntu-openvino-2026.5-x64.tar.gz': ('fe9eb94df64cdf91d43345c216d7b626972ec9254cda1f4417a0eabe56738f1a', 124076961),
-    'llama-b12973-bin-ubuntu-rocm-10.0-x64.tar.gz': ('216f580f73752de2696061f605bb90b8f576b78abbbeb2890f10db3b713d610b', 305990859),
-    'llama-b12973-bin-ubuntu-s390x.tar.gz': ('f542d367de4967451ffa5d05bccf3b6bb578bdd87c0267b0860438ddf9b02260', 18031341),
-    'llama-b12973-bin-ubuntu-sycl-fp16-x64.tar.gz': ('ecc0593b417c9a273bc930cb39b0f48495ca48ea851a090d036bf07de4996ffa', 71019694),
-    'llama-b12973-bin-ubuntu-vulkan-arm64.tar.gz': ('8ec919d3c2cb9ea3d4e9809d5121db68707c516f265f5a99f7ed91eab38bafcb', 29300770),
-    'llama-b12973-bin-ubuntu-vulkan-x64.tar.gz': ('aadbc4fdc0ea7fea4ed613768fa225f8fe2742b6d85c3cfb8363a8748b2297fa', 36501538),
-    'llama-b12973-bin-ubuntu-x64.tar.gz': ('ab43171d0d7abe93d89c5eb87f4e0979ed1f576a151e60ffda3562d6fd347b04', 23770836),
-    'llama-b12973-bin-ubuntu-zdnn-s390x.tar.gz': ('5fe974d9bd4711566e6e0440e390d2a4a0a0b7f1f9c7b27e5aaede101cafcd7a', 14630655),
-    'llama-b12973-bin-win-cpu-arm64.zip': ('2320f956b28cd5cca150f891c1b1ad28c1d24637c45170a4ac4ebe984e7140b5', 13534229),
-    'llama-b12973-bin-win-cpu-x64.zip': ('617e10f8d9ad0029660fa2507c330e2141f98fb29c8712af6f4e4af7a2b3785f', 25598826),
-    'llama-b12973-bin-win-cuda-12.4-x64.zip': ('a66111df88e53aef4cfb17309be34b5f368b8a072168efbf8764b49a7dff7aa2', 375547479),
-    'llama-b12973-bin-win-cuda-13.5-arm64.zip': ('9d2455922a97ead0346b1ef9f4fdc1fc85dfd39ed4ffcf9b41cd849ce84827d6', 221885496),
-    'llama-b12973-bin-win-cuda-13.5-x64.zip': ('dc5f735d0804ce17ceae5bca3cf6becb22f165df28620ed6f343432ea2f67226', 234761071),
-    'llama-b12973-bin-win-opencl-adreno-arm64.zip': ('541db297e46973f9b2100437f94c109440ac96478340db03d2ad8697cf4e756d', 14635756),
-    'llama-b12973-bin-win-openvino-2026.5-x64.zip': ('7266277bed82e473f5475f222c1ee7946fdbd7608f87a4a6b0dfb9c06283dc76', 107598957),
-    'llama-b12973-bin-win-rocm-10.0-x64.zip': ('4dd0d9d7f11d464c2f27d43a21428a2d4d381aa3def3dbd7c69359f9a3a0b924', 314779373),
-    'llama-b12973-bin-win-sycl-x64.zip': ('d25b9392fada9ce53a61c77c2509c3bb594a570f3b72413382dfa170bf309573', 174577406),
-    'llama-b12973-bin-win-vulkan-arm64.zip': ('0601614961c17f497b92e56fa5a28563fda5e717323c7c48929c7c286a2e793b', 26095574),
-    'llama-b12973-bin-win-vulkan-x64.zip': ('773341304d3cec928b746586ecc2d7d08a8a03e12dbaef13bc01b5353b1de87e', 38599366),
+    'llama-b13041-bin-android-arm64-snapdragon.tar.gz': ('9b350d0260972944794e2a68134ba2ccb1744929e54a1c21b5dc8c0a5f3b01d2', 72853386),
+    'llama-b13041-bin-android-arm64.tar.gz': ('f3c46a17562a30a30d160e4dbd905f3493ba4a809d500c46f77b079fd21e319c', 84506869),
+    'llama-b13041-bin-linux-arm64-snapdragon.tar.gz': ('e643bc09c2aac66940350aa13eeaa0748b58ad08a19a18f779e2ef896b009178', 28955383),
+    'llama-b13041-bin-macos-arm64.tar.gz': ('83ffec2854024e57601771881029bc06d730ae6f2b3de6b990ada24823472c64', 17195556),
+    'llama-b13041-bin-macos-x64.tar.gz': ('f9af8801395ae03c74682f5046142d4e82c08f5586c0478ac40d7a8e2276bbc4', 12803107),
+    'llama-b13041-bin-ubuntu-arm64.tar.gz': ('3ffe6acc7078816c6297aeb56a7469f3df6389a552d1572e634bfd4a28915a17', 19359041),
+    'llama-b13041-bin-ubuntu-cuda-12.8-x64.tar.gz': ('59833dd1371f6c125420658287d23116eac05ea3ef35ae78e86f4b2b5f5a5b34', 230300989),
+    'llama-b13041-bin-ubuntu-cuda-13.5-arm64.tar.gz': ('84256d6e3cff8643854fd2837e4a212a4b8e8d14722da27994a084a7717a43e8', 229079772),
+    'llama-b13041-bin-ubuntu-cuda-13.5-x64.tar.gz': ('7eb98510a2b1665332ba62faf3d25aa90611d449dc271807a9f4ef73e6ef8d59', 234086803),
+    'llama-b13041-bin-ubuntu-openvino-2026.5-x64.tar.gz': ('2fd5f3377b53af04fd5a14e7e34957c1c7dba0aad9cc3ab688d3b751ff2499e8', 124136707),
+    'llama-b13041-bin-ubuntu-rocm-10.0-x64.tar.gz': ('357ee2c9ee04aaff2b3417afabd8df052efe08a238a811a5a3d7e6a67b3232d9', 306503126),
+    'llama-b13041-bin-ubuntu-s390x.tar.gz': ('685929e83d25d0ba563f5a43440bcb5a7de83d054ed9b94c75d4d205179b8b44', 18106597),
+    'llama-b13041-bin-ubuntu-sycl-fp16-x64.tar.gz': ('f2ac8aec83c7bf3cc6fc15343fd994bc97d4f9e60ba7092605bc0485371c2e44', 71696001),
+    'llama-b13041-bin-ubuntu-vulkan-arm64.tar.gz': ('3bbf393ef7c6dc5f549a049f66e5e2a96c471e6d962f44a876d999e94cac31c1', 29386760),
+    'llama-b13041-bin-ubuntu-vulkan-x64.tar.gz': ('bc65518324c4d59b3fc00fd3ca398839f3ba4a3315d63de1a166820164cb6099', 36597448),
+    'llama-b13041-bin-ubuntu-x64.tar.gz': ('dd5996d2b31493e9de650e9751aaaed3d4fc019b7c92073f9c3024b7cf61ed9a', 23819012),
+    'llama-b13041-bin-ubuntu-zdnn-s390x.tar.gz': ('7679df72fa57e0b21d18bb206441e1b9f4e1a6b3bbf7304cf772a07ef84db298', 14671890),
+    'llama-b13041-bin-win-cpu-arm64.zip': ('11fc88dcd75c5e7d720b2bdf80dc698df711796bdd544177a9d8f1a6058982de', 13560673),
+    'llama-b13041-bin-win-cpu-x64.zip': ('014e9f29c16027b371c8bb6e73feb77b55a34db41a809ed0feba23d9c8699282', 25631494),
+    'llama-b13041-bin-win-cuda-12.4-x64.zip': ('2ae09b558791c36751b331750d9a78d7993347f50e09b0348653c5803239bd6d', 376350373),
+    'llama-b13041-bin-win-cuda-13.5-arm64.zip': ('40e6726f69c863e809821d122340e168f3502a63c6c48dca1fd6f291b5952bd5', 222332100),
+    'llama-b13041-bin-win-cuda-13.5-x64.zip': ('bd889d3a05ed7c0977419cf6b135d6b365b3d6abb3327a48a9cdc81ab161e9f5', 235210736),
+    'llama-b13041-bin-win-opencl-adreno-arm64.zip': ('17a9ca5f54ea0fbbe9c83b23b509336714a61d36a3c96ed5faf20bb393eaf388', 14680080),
+    'llama-b13041-bin-win-openvino-2026.5-x64.zip': ('c245c7220630e24b74da9331498e293b07354221859b2a4cf75233005532c951', 107651373),
+    'llama-b13041-bin-win-rocm-10.0-x64.zip': ('0791ec789a1a71f388953334139feb8f6db6bc45baa347017a102b970584474d', 315209438),
+    'llama-b13041-bin-win-sycl-x64.zip': ('cf2dea57fac109c122c1f7c81679cc63594b54cfb6418821af8f29941ced26f0', 174622090),
+    'llama-b13041-bin-win-vulkan-arm64.zip': ('1e95b0188415a1bd02f09235c475b012e195939c076d54cebd9762be32699d46', 26165714),
+    'llama-b13041-bin-win-vulkan-x64.zip': ('ffacea74db634e3a7db98977f1026e4222fdb8fdd8a738e89ec305c8d82b458a', 38683520),
 }
 
 

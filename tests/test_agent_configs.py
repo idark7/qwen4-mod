@@ -53,7 +53,7 @@ class AgentConfigTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory, patch.dict(os.environ, {}, clear=True):
             home = Path(directory)
             configs = AgentConfigs(home, home / 'app data', home / 'models')
-            path = home / '.pi' / 'agent' / 'models.json'
+            path = home / 'app data' / 'agent-profiles' / 'pi-agent' / 'models.json'
             path.parent.mkdir(parents=True)
             body = json.dumps({'providers': {'qwen4-gguf': {'baseUrl': 'https://example.invalid/v1'}}})
             path.write_text(body, encoding='utf-8')
@@ -92,7 +92,7 @@ class AgentConfigTests(unittest.TestCase):
             self.assertEqual(hermes['model']['context_length'], 65536)
             self.assertTrue(hermes['agent']['system_prompt'].startswith(RULES_MARKER))
             self.assertEqual(hermes['agent']['reasoning_effort'], 'none')
-            pi = json.loads((home / '.pi' / 'agent' / 'models.json').read_text(encoding='utf-8'))
+            pi = json.loads((root / 'app files' / 'agent-profiles' / 'pi-agent' / 'models.json').read_text(encoding='utf-8'))
             self.assertEqual(pi['providers']['qwen4-gguf']['models'][0]['contextWindow'], 65536)
             opencode = json.loads((home / '.config' / 'opencode' / 'opencode.json').read_text(encoding='utf-8'))
             self.assertEqual(opencode['provider']['qwen4-gguf']['models']['qwen4-mod']['limit'],
@@ -104,7 +104,9 @@ class AgentConfigTests(unittest.TestCase):
             # Codex and Claude Code run in their own settings folders, away from the user's skills and plugins.
             self.assertIn('CODEX_HOME=', commands['codex'])
             self.assertIn('CLAUDE_CONFIG_DIR=', commands['claude'])
+            self.assertIn('--agent-dir', commands['pi'])
             self.assertFalse((home / '.codex').exists())
+            self.assertFalse((home / '.pi').exists())  # Pi is only kept in sync there if it was set up there before.
             self.assertTrue(json.loads((root / 'app files' / 'agent-profiles' / 'claude-home' / '.claude.json')
                                        .read_text(encoding='utf-8'))['hasCompletedOnboarding'])
             self.assertIn('--thinking off --offline', commands['omp'])
