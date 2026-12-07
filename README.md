@@ -134,7 +134,7 @@ Prefer to do each step yourself? Follow this section. Otherwise skip to [First r
 | **Disk space** | Enough for the full model, often tens of gigabytes. |
 
 > [!NOTE]
-> This repository holds the app only. You download the llama.cpp runtime and the model weights separately. This repository is private, so you need access to download or clone it.
+> This repository holds the app only. You download the llama.cpp runtime and the model weights separately.
 
 ---
 
