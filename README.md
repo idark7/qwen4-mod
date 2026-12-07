@@ -4,7 +4,7 @@
 
 ### Your Qwen4. Your GPU. Your rules.
 
-One command runs Qwen4 your way: you control the model, the GPU, the context and your data.<br>It auto-detects your hardware and plugs into Claude Code, Codex and every coding agent. Free, private, open source.
+One command runs Qwen4 your way. You set how many layers run on the GPU or CPU, how much context to load (up to 1M tokens) and which model, and see the memory cost first.<br>It auto-detects your hardware and plugs into Claude Code, Codex and every coding agent. Free, private, open source.
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-6ff0c2.svg)](LICENSE)
 [![Tests](https://github.com/idark7/qwenup/actions/workflows/checks.yml/badge.svg)](https://github.com/idark7/qwenup/actions/workflows/checks.yml)
@@ -37,7 +37,8 @@ QwenUp checks what your machine can handle, downloads a Qwen4 model that fits, r
 
 | You want to… | QwenUp does it |
 | --- | --- |
-| **Stay in control** | You pick the model, quantization, GPU offload and context size, and see the memory cost before you load. It asks before it installs anything, runs on your machine, and nothing leaves it. |
+| **Control the load** | **GPU or CPU, layer by layer:** a slider moves expert layers between GPU and system memory, from 0 (all GPU) to all 40 on the CPU. **Context:** choose the length up to 1M tokens, with an optional 8-bit cache to fit more. **Model:** pick the exact Qwen4 download and quantization. A live memory forecast updates as you move each control, before anything loads. |
+| **Stay private** | Asks before it installs anything. Runs on your machine and nothing leaves it. |
 | **Find a model that fits** | Reads your RAM, free disk and GPU, then suggests a Qwen4 download your machine can actually run. |
 | **Download it** | Downloads every file and shard with pause and resume, and checks them when the publisher lists checksums. Or copy the links for your own downloader. |
 | **Run it** | Shows a live memory forecast while you choose the context size and offload. Then load the model, chat in the browser or run a benchmark. |
@@ -128,7 +129,7 @@ Prefer to do each step yourself? Follow this section. Otherwise skip to [First r
 | --- | --- |
 | **Computer** | A Mac (Apple Silicon recommended), Windows or Linux. |
 | **Python** | Version **3.10 or later**. |
-| **llama.cpp** | A recent build that supports Qwen4. Tested with [b12973](https://github.com/ggml-org/llama.cpp/releases/tag/b12973). Download the full archive, not just the executable. |
+| **llama.cpp** | A recent build that supports Qwen4. Tested with [b13041](https://github.com/ggml-org/llama.cpp/releases/tag/b13041). Download the full archive, not just the executable. |
 | **Memory** | Depends on the model. The Setup guide estimates the fit before you download. |
 | **Disk space** | Enough for the full model, often tens of gigabytes. |
 
@@ -159,8 +160,8 @@ Check **Apple menu → About This Mac**:
 
 | You see | Your Mac | Download |
 | --- | --- | --- |
-| **Chip**: Apple M1, M2, M3… | Apple Silicon | [macOS arm64 archive](https://github.com/ggml-org/llama.cpp/releases/download/b12973/llama-b12973-bin-macos-arm64.tar.gz) |
-| **Processor**: Intel | Intel | [macOS x64 archive](https://github.com/ggml-org/llama.cpp/releases/download/b12973/llama-b12973-bin-macos-x64.tar.gz) |
+| **Chip**: Apple M1, M2, M3… | Apple Silicon | [macOS arm64 archive](https://github.com/ggml-org/llama.cpp/releases/download/b13041/llama-b13041-bin-macos-arm64.tar.gz) |
+| **Processor**: Intel | Intel | [macOS x64 archive](https://github.com/ggml-org/llama.cpp/releases/download/b13041/llama-b13041-bin-macos-x64.tar.gz) |
 
 Both builds need **macOS 13.3 or later**. Apple Silicon uses Metal for speed. On Intel, expect CPU inference, which is slower.
 
