@@ -103,6 +103,12 @@ class AgentConfigTests(unittest.TestCase):
             commands = {item['id']: item['command'] for item in added}
             # Codex and Claude Code run in their own settings folders, away from the user's skills and plugins.
             self.assertIn('CODEX_HOME=', commands['codex'])
+            self.assertIn('--ask-for-approval on-request', commands['codex'])
+            full = {item['id']: item['fullAccessCommand'] for item in added}
+            self.assertIn('codex --dangerously-bypass-approvals-and-sandbox', full['codex'])
+            self.assertNotIn('--sandbox', full['codex'])
+            self.assertIn('claude --dangerously-skip-permissions --settings', full['claude'])
+            self.assertIsNone(full['pi'])
             self.assertIn('CLAUDE_CONFIG_DIR=', commands['claude'])
             self.assertIn('--agent-dir', commands['pi'])
             self.assertFalse((home / '.codex').exists())

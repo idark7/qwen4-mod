@@ -2172,6 +2172,11 @@ function renderAgentLaunch() {
         actions.append(button('Update', () => refreshAgentProfiles('update', [agent.id])));
       }
       actions.append(button('Copy command', () => copyClientValue(agent.command, agent.name + ' command'), true));
+      if (agent.fullAccessCommand) {
+        const full = button('Copy full access', () => copyClientValue(agent.fullAccessCommand, agent.name + ' full-access command'));
+        full.title = `${agent.name} runs every command and edits any file without asking. Use it only in projects you trust.`;
+        actions.append(full);
+      }
     }
     row.append(name, detail, actions);
     return row;

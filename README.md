@@ -292,6 +292,8 @@ The low-memory profile uses a 64k context, 40 CPU expert layers, vision off and 
 2. Under **Coding agents → Launch an agent**, click **Set up** next to each agent you use: **Codex, Claude Code, OMP, Hermes, Pi, OpenCode**.
 3. Click **Copy command** and run it in a Terminal in your project folder. Restart any agent that is already open.
 
+   Codex starts able to edit and run commands in the project folder, and asks before anything wider. For Codex and Claude Code, **Copy full access** gives the same command with no approval prompts. The agent then runs every command and edits any file without asking, so use it only in projects you trust.
+
 To set up or update several agents at once, use **Manage coding-agent configurations**.
 
 Your normal agent setup is not touched. Codex, Claude Code and Pi run from their own settings folders inside the app's data, so your skills, plugins, hooks and MCP tools don't load into the local model. Those add thousands of tokens and make Qwen4 narrate its thinking. Hermes gets a separate `qwen4-mod` profile. OMP and OpenCode get a `qwen4-gguf` provider, and OMP and Pi start with thinking off. Each changed file gets a backup next to it.

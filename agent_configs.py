@@ -307,7 +307,8 @@ class AgentConfigs:
         managed_hermes = hermes_home / 'profiles' / 'qwen4-mod' / 'config.yaml'
         claude_path, rules = quote_path(claude), quote_path(self.rules_file)
         return {
-            'codex': (with_env('CODEX_HOME', codex_home, 'codex'), [
+            # Edit and run commands in the project folder, and ask before anything wider (Codex alone starts read-only).
+            'codex': (with_env('CODEX_HOME', codex_home, 'codex --sandbox workspace-write --ask-for-approval on-request'), [
                 Target(codex_home / 'config.toml', codex_profile),
                 Target(self.models_dir / 'codex-home' / 'config.toml',
                        lambda doc, url, model, limits: codex_profile(doc, url, model, limits, 'local_qwen4', True),
@@ -340,6 +341,16 @@ class AgentConfigs:
             ]),
         }
 
+    @staticmethod
+    def full_access_command(agent, command):
+        """The same launch with no approval prompts and no sandbox, for people who want the agent to run freely."""
+        if agent == 'codex':
+            return command.replace('--sandbox workspace-write --ask-for-approval on-request',
+                                   '--dangerously-bypass-approvals-and-sandbox')
+        if agent == 'claude':
+            return command.replace('claude --settings', 'claude --dangerously-skip-permissions --settings', 1)
+        return None
+
     def review(self, url, model, action=None, selected=(), context_tokens=65536):
         limits = agent_limits(context_tokens)
         results = []
@@ -349,7 +360,8 @@ class AgentConfigs:
         except (OSError, ConfigError) as error:
             rules_error = f'working-rules.md: {getattr(error, "strerror", None) or error}'
 
-        for agent, (command, targets) in self.targets().items():
+        targets_by_agent = self.targets()
+        for agent, (command, targets) in targets_by_agent.items():
             files, errors, changed = [], [], 0
             for target in targets:
                 try:
@@ -370,5 +382,6 @@ class AgentConfigs:
             if rules_error and '--append-system-prompt' in command:
                 errors.append(rules_error)
             results.append({'id': agent, 'name': AGENTS[agent], 'command': command,
+                            'fullAccessCommand': self.full_access_command(agent, command),
                             'files': files, 'errors': errors, 'changed': changed})
         return results

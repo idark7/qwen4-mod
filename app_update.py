@@ -18,7 +18,7 @@ import urllib.request
 import installer
 
 # Raised for every release; the release workflow refuses a tag that does not match.
-VERSION = '1.4.1'
+VERSION = '1.4.2'
 REPOSITORY = 'idark7/qwenup'
 LATEST = f'https://api.github.com/repos/{REPOSITORY}/releases/latest'
 DOWNLOAD = f'https://github.com/{REPOSITORY}/releases/download/{{tag}}/{{name}}'
