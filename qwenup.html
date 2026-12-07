@@ -93,6 +93,7 @@
   .star-link .star-count { padding:1px 7px; border-radius:999px; background:#ffd35a22; font:600 12px ui-monospace,monospace; }
   .star-link .star-count:empty { display:none; }
   .app-update { display:flex; flex-wrap:wrap; align-items:center; gap:10px 14px; margin:0 0 14px; padding:11px 14px; border:1px solid #3f8f6c; border-radius:12px; background:linear-gradient(100deg,#123526,#141b25 70%); }
+  .app-update[hidden], .app-update [hidden] { display:none; }  /* display:flex above would otherwise show it. */
   .app-update b { color:#8affca; }
   .app-update .app-update-text { flex:1 1 260px; }
   .app-update a { white-space:nowrap; }
