@@ -127,6 +127,22 @@ class RuntimeUpdateTest(unittest.TestCase):
         self.assertEqual(number('v1.1.1'), -1)
 
 
+class AppUpdateTest(unittest.TestCase):
+    def test_versions_compare_as_numbers(self):
+        import sys
+        sys.path.insert(0, str(INSTALLER['APP']))
+        import app_update
+        number = app_update.version_tuple
+        self.assertGreater(number('v1.10.0'), number('v1.9.3'))
+        self.assertEqual(number('1.4.0'), number('v1.4.0'))
+        self.assertLess(number('nightly'), number('v0.0.1'))
+        app_update.latest_cache['value'] = {'tag': 'v999.0.0'}
+        self.assertTrue(app_update.summary()['updateAvailable'])
+        app_update.latest_cache['value'] = {'tag': f'v{app_update.VERSION}'}
+        self.assertFalse(app_update.summary()['updateAvailable'])
+        app_update.latest_cache['value'] = None
+
+
 class StartTest(unittest.TestCase):
     def test_saved_choices_reach_the_app(self):
         command = INSTALLER['start_command']({'models': '/data/models', 'llamaServer': '/opt/llama-server'}, ['--port', '9000'])

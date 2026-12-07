@@ -42,7 +42,7 @@ QwenUp checks what your machine can handle, downloads a Qwen4 model that fits, r
 | **Find a model that fits** | Reads your RAM, free disk and GPU, then suggests a Qwen4 download your machine can actually run. |
 | **Download it** | Downloads every file and shard with pause and resume, and checks them when the publisher lists checksums. Or copy the links for your own downloader. |
 | **Run it** | Shows a live memory forecast while you choose the context size and offload. Then load the model, chat in the browser or run a benchmark. |
-| **Stay current** | One click updates llama.cpp to the newest official build for your GPU, checks it, and keeps the old build so you can switch back. |
+| **Stay current** | A banner tells you when a new QwenUp is out. One click installs it, checks it and restarts the dashboard, keeping your models, settings and agents. Another click updates llama.cpp to the newest official build for your GPU and keeps the old build so you can switch back. |
 | **Use it with your agents** | Gives you one stable API model ID (`qwen4-mod`) and sets up your coding agents for you. Their settings stay in sync with the loaded model. |
 
 <table><tr>

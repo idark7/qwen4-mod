@@ -92,6 +92,12 @@
   .star-link:hover { color:#fff0c2; box-shadow:0 0 18px #ffd35a30; }
   .star-link .star-count { padding:1px 7px; border-radius:999px; background:#ffd35a22; font:600 12px ui-monospace,monospace; }
   .star-link .star-count:empty { display:none; }
+  .app-update { display:flex; flex-wrap:wrap; align-items:center; gap:10px 14px; margin:0 0 14px; padding:11px 14px; border:1px solid #3f8f6c; border-radius:12px; background:linear-gradient(100deg,#123526,#141b25 70%); }
+  .app-update b { color:#8affca; }
+  .app-update .app-update-text { flex:1 1 260px; }
+  .app-update a { white-space:nowrap; }
+  .app-update button { padding:7px 12px; }
+  .rail-version { display:block; margin-top:4px; }
   .button[aria-disabled="true"] { opacity:.48; cursor:default; box-shadow:none; transform:none; }
   #local .actions > * { padding:7px 11px; font-size:13px; }
   .launcher { display:grid; grid-template-columns:repeat(auto-fit,minmax(108px,1fr)); gap:8px; }
@@ -408,9 +414,14 @@
     <a href="#connect">Coding agents</a>
     <a href="#activity">Activity</a>
   </nav>
-  <div class="rail-end">Local inference · llama.cpp</div>
+  <div class="rail-end">Local inference · llama.cpp<span class="rail-version" id="appVersion"></span></div>
 </aside>
 <main id="overview">
+  <div class="app-update" id="appUpdate" role="status" hidden>
+    <span class="app-update-text" id="appUpdateText"></span>
+    <a id="appUpdateNotes" target="_blank" rel="noopener">What's new</a>
+    <button type="button" class="primary" id="appUpdateButton">Update QwenUp</button>
+  </div>
   <header class="dashboard-header">
     <div class="toolbar-title">
       <h1>QwenUp</h1>
@@ -1101,6 +1112,7 @@ async function refresh() {
       if (freeHistory.length > 45) freeHistory.shift();
     }
     render();
+    renderAppUpdate();
     drawTrend();
     // Loading a model with another context changes what agents should be told: check their configurations again.
     if (profileReport && !profilesBusy &&
@@ -1109,6 +1121,11 @@ async function refresh() {
     if (!setupPrompted && !state.settings.onboardingComplete) openSetupGuide();
     if ($('setupDialog').open) renderSetupGuide();
   } catch (error) {
+    if (appRestarting) {
+      $('statusPill').className = 'pill';
+      $('statusPill').textContent = 'Restarting QwenUp…';
+      return;
+    }
     $('statusPill').className = 'pill error';
     $('statusPill').textContent = 'Page server stopped';
     $('liveMemoryLabel').textContent = 'System memory · last reading';
@@ -2359,6 +2376,41 @@ $('runtimeUpdate').addEventListener('click', async () => {
 $('runtimeRestore').addEventListener('click', async () => {
   if (!confirm(`Go back to llama.cpp ${state.runtime.previous}? The build in use now is kept, so you can switch again.`)) return;
   try { state.runtime = await post('/api/runtime', {action: 'restore'}); renderRuntime(); } catch (error) { showError(error); }
+});
+
+// QwenUp itself: a banner at the top when a newer release is out, and one click to install it and restart.
+let loadedVersion = null, appRestarting = false;
+function renderAppUpdate() {
+  const info = state.app;
+  if (!info) return;
+  if (loadedVersion === null) loadedVersion = info.version;
+  if (info.version !== loadedVersion) { location.reload(); return; }  // The new version is running.
+  $('appVersion').textContent = `QwenUp v${info.version}`;
+  const job = info.job, working = ['updating', 'restarting'].includes(job.phase);
+  appRestarting = job.phase === 'restarting';
+  const banner = $('appUpdate');
+  banner.hidden = !info.updateAvailable && !working && job.phase !== 'error';
+  if (banner.hidden) return;
+  const tag = info.latest?.tag || '';
+  const text = $('appUpdateText');
+  if (working || job.phase === 'error') {
+    text.textContent = job.message;
+  } else {
+    const headline = document.createElement('b');
+    headline.textContent = `QwenUp ${tag} is available.`;
+    text.replaceChildren(headline, ` You have v${info.version}.`);
+  }
+  $('appUpdateNotes').href = info.latest?.url || 'https://github.com/idark7/qwenup/releases';
+  $('appUpdateNotes').hidden = working;
+  $('appUpdateButton').hidden = working || !info.updateAvailable;
+  $('appUpdateButton').textContent = job.phase === 'error' ? 'Try again' : `Update to ${tag}`;
+}
+$('appUpdateButton').addEventListener('click', async () => {
+  const info = state.app, loaded = state.server.running || ['starting', 'loading'].includes(state.server.phase);
+  const how = info.method === 'git' ? 'It updates this copy with git.' : 'It downloads the release from GitHub and checks it first.';
+  const unload = loaded ? ' The model is unloaded; load it again afterwards.' : '';
+  if (!confirm(`Update QwenUp to ${info.latest.tag} and restart the dashboard? ${how} Your models, settings and agents are kept.${unload}`)) return;
+  try { state.app = await post('/api/app', {action: 'update'}); renderAppUpdate(); } catch (error) { showError(error); }
 });
 
 refreshDownloads();

@@ -11,6 +11,7 @@ import psutil
 
 from agent_configs import AGENT_MIN_CONTEXT, AGENTS, WORKING_RULES, AgentConfigs
 from downloads import DownloadManager, REPO_PATTERN, open_hub
+import app_update
 import runtime_update
 
 FOLDER = pathlib.Path(__file__).resolve().parent
@@ -589,6 +590,7 @@ def page_state():
                    'problems': server_log_problems()},
         'connection': connection_info(),
         'runtime': runtime_update.summary(runtime_path),
+        'app': app_update.summary(),
         'memoryLog': str(SERVER_LOG_FILE),
         'memory': memory,
         'hardware': hardware,
@@ -829,6 +831,12 @@ class PageHandler(BaseHTTPRequestHandler):
             self.send_json(downloads.snapshot())
         elif target.path == '/api/agent-configs':
             self.agent_configs()
+        elif target.path == '/api/app':
+            try:
+                app_update.check(fresh=parse_qs(target.query).get('fresh') == ['1'])
+                self.send_json(app_update.summary())
+            except (OSError, ValueError):
+                self.send_json({'error': 'Could not reach GitHub to check for a QwenUp update. Check your connection.'}, 502)
         elif target.path == '/api/runtime':
             try:
                 runtime_update.check(fresh=parse_qs(target.query).get('fresh') == ['1'])
@@ -976,6 +984,17 @@ class PageHandler(BaseHTTPRequestHandler):
                 stop_server()
                 set_status(phase='idle', message='Stopped.', test=None)
             self.send_json({'ok': True})
+        elif self.path == '/api/app':
+            with file_action_lock:
+                if request.get('action') != 'update':
+                    self.send_json({'error': 'Invalid update action.'}, 400)
+                    return
+                if app_update.busy() or runtime_update.busy():
+                    self.send_json({'error': 'An update is already running.'}, 409)
+                    return
+                app_update.set_job(phase='updating', message='Checking for the newest QwenUp…')
+                threading.Thread(target=app_update.update, args=(restart_dashboard,), daemon=True).start()
+            self.send_json(app_update.summary())
         elif self.path == '/api/runtime':
             action = request.get('action')
             with file_action_lock:
@@ -1012,6 +1031,14 @@ class PageHandler(BaseHTTPRequestHandler):
 
 
 # ---------- application entry point ----------
+
+def restart_dashboard():
+    """Unload the model and run the newly installed QwenUp in this process's place."""
+    time.sleep(1)  # Let the page receive the "restarting" state first.
+    cancel_starts()
+    stop_server()
+    app_update.restart_process()
+
 
 def use_runtime(path):
     """Switch to a newly installed llama-server. The next model load uses it."""
@@ -1116,6 +1143,7 @@ def main():
         if runtime_path is None:
             print('llama-server was not found. See README.md for installation.', flush=True)
         threading.Thread(target=memory_guard_loop, daemon=True).start()
+        threading.Thread(target=app_update.check_in_background, daemon=True).start()
         if not args.no_browser:
             threading.Thread(target=webbrowser.open, args=(url,), daemon=True).start()
         try:
