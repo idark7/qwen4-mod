@@ -45,6 +45,9 @@ QwenUp checks what your machine can handle, downloads a Qwen4 model that fits, r
 | **Stay current** | A banner tells you when a new QwenUp is out. One click installs it, checks it and restarts the dashboard, keeping your models, settings and agents. Another click updates llama.cpp to the newest official build for your GPU and keeps the old build so you can switch back. |
 | **Use it with your agents** | Gives you one stable API model ID (`qwen4-mod`) and sets up your coding agents for you. Their settings stay in sync with the loaded model. |
 
+<p align="center"><img src="docs/images/cpu-gpu-offload.gif" alt="Moving the CPU expert layers slider from all GPU to all CPU while the memory forecast updates" width="900"><br>
+<sub>Move expert layers between GPU and CPU: the GPU estimate drops from 21.4 GiB (all GPU) to 3.4 GiB (all CPU) before anything loads.</sub></p>
+
 <table><tr>
 <td width="50%"><img src="docs/images/model-picker.webp" alt="Hugging Face model picker rating each Qwen4 download for this device"></td>
 <td width="50%"><img src="docs/images/coding-agents.webp" alt="Coding agents panel with local API details and agent sync"></td>
