@@ -143,6 +143,30 @@ class AppUpdateTest(unittest.TestCase):
         app_update.latest_cache['value'] = None
 
 
+class OtherModelsTest(unittest.TestCase):
+    def test_loaded_ollama_models_are_found_and_unloaded(self):
+        import sys
+        sys.path.insert(0, str(INSTALLER['APP']))
+        import other_models
+        calls, real_fetch, real_lms = [], other_models.fetch, other_models.lms_command
+
+        def fake_fetch(url, body=None, timeout=0.8):
+            calls.append((url, body))
+            if url.endswith('/api/ps'):
+                return {'models': [{'name': 'gemma4:e4b', 'size_vram': 9 * other_models.GIB}]}
+            if url.endswith('/api/v0/models'):
+                raise OSError('LM Studio is not running')
+            return {}
+        other_models.fetch, other_models.lms_command = fake_fetch, lambda: None
+        try:
+            self.assertEqual(other_models.other_servers(), [{'app': 'Ollama', 'canUnload': True, 'sizeGB': 9.0,
+                                                             'models': [{'name': 'gemma4:e4b', 'sizeGB': 9.0}]}])
+            self.assertEqual(other_models.unload_all(), [])
+            self.assertIn(('http://127.0.0.1:11434/api/generate', {'model': 'gemma4:e4b', 'keep_alive': 0}), calls)
+        finally:
+            other_models.fetch, other_models.lms_command = real_fetch, real_lms
+
+
 class StartTest(unittest.TestCase):
     def test_saved_choices_reach_the_app(self):
         command = INSTALLER['start_command']({'models': '/data/models', 'llamaServer': '/opt/llama-server'}, ['--port', '9000'])

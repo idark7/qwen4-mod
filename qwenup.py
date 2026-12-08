@@ -12,6 +12,7 @@ import psutil
 from agent_configs import AGENT_MIN_CONTEXT, AGENTS, WORKING_RULES, AgentConfigs
 from downloads import DownloadManager, REPO_PATTERN, open_hub
 import app_update
+import other_models
 import runtime_update
 
 FOLDER = pathlib.Path(__file__).resolve().parent
@@ -847,6 +848,8 @@ class PageHandler(BaseHTTPRequestHandler):
                 self.send_json({'error': 'Could not reach GitHub to check for a llama.cpp update. Check your connection.'}, 502)
         elif self.path == '/api/state':
             self.send_json(page_state())
+        elif target.path == '/api/other-models':
+            self.send_json({'servers': other_models.other_servers(), 'memory': memory_facts()})
         else:
             self.send_json({'error': 'not found'}, 404)
 
@@ -1017,6 +1020,13 @@ class PageHandler(BaseHTTPRequestHandler):
                     runtime_update.set_job(phase='checking', message='Checking for the newest llama.cpp build…', done=0, total=0)
                     threading.Thread(target=runtime_update.update, args=(use_runtime,), daemon=True).start()
             self.send_json(runtime_update.summary(runtime_path))
+        elif self.path == '/api/other-models':
+            if request.get('action') != 'unload':
+                self.send_json({'error': 'Invalid action.'}, 400)
+                return
+            errors = other_models.unload_all()
+            time.sleep(1)  # give the GPU memory a moment to come back before it is measured
+            self.send_json({'errors': errors, 'servers': other_models.other_servers(), 'memory': memory_facts()})
         elif self.path == '/api/test':
             with file_action_lock:
                 running = owned_server()

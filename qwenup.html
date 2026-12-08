@@ -808,6 +808,19 @@
     <button type="button" class="primary" id="setupNext">Continue</button>
   </div>
 </dialog>
+<dialog id="memoryDialog" aria-labelledby="memoryTitle">
+  <form method="dialog">
+    <h2 id="memoryTitle">Free memory before loading?</h2>
+    <ul id="memoryOthers"></ul>
+    <p id="memoryNeed"></p>
+    <p id="memoryAdvice" class="muted small" role="alert"></p>
+    <div class="actions">
+      <button value="cancel" autofocus>Cancel</button>
+      <button type="button" id="memoryLoadAnyway">Load anyway</button>
+      <button type="button" class="primary" id="memoryUnload">Unload other models &amp; load</button>
+    </div>
+  </form>
+</dialog>
 <dialog id="deleteDialog" aria-labelledby="deleteTitle">
   <form method="dialog">
     <h2 id="deleteTitle">Permanently delete this file?</h2>
@@ -1164,6 +1177,11 @@ function setTrackPart(id, amount, total) {
   $(id).style.setProperty('--part', `${percent}%`);
 }
 
+function hasGpuEstimate(model) {
+  const family = model && modelFamily(model.file);
+  return Boolean(state.hardware.appleSilicon && state.hardware.gpuLayers === 'auto' && family?.[1] === '35' && family?.[2] === '3');
+}
+
 function renderMemoryVisuals(memory, model) {
   const available = Math.max(0, memory.totalGB - memory.usedGB);
   const pressure = memory.freePercent != null && memory.freePercent <= state.guardFreePercent;
@@ -1181,9 +1199,7 @@ function renderMemoryVisuals(memory, model) {
   setTrackPart('cpuLayersBar', draft.cpuExpertLayers, LAYERS);
   setTrackPart('otherLayersBar', LAYERS - draft.cpuExpertLayers, LAYERS);
 
-  const family = model && modelFamily(model.file);
-  const hasEstimate = state.hardware.appleSilicon && state.hardware.gpuLayers === 'auto' &&
-    family?.[1] === '35' && family?.[2] === '3';
+  const hasEstimate = hasGpuEstimate(model);
   const context = hasEstimate ? contextLockedGB(draft) : 0;
   const estimate = hasEstimate ? qwenLockedGB(draft) : 0;
   $('gpuBreakdown').hidden = !hasEstimate;
@@ -2293,11 +2309,71 @@ $('resetDraft').onclick = () => {
   draft = { ...draft, ...state.server.runningSettings };
   changedDraft();
 };
+// Before each load: other model servers holding memory, and whether these settings fit what is free now.
+async function memoryInfo() {
+  const response = await fetch('/api/other-models', {cache:'no-store'});
+  if (!response.ok) throw new Error('Could not check memory.');
+  return response.json();
+}
+function memoryShortfall(memory) {
+  // A reload frees the running Qwen4 first, so only a fresh load can be compared with free memory now.
+  if (state.server.running || !hasGpuEstimate(selectedModel())) return null;
+  const need = qwenLockedGB(draft), spare = memory.totalGB * state.guardFreePercent / 100;
+  const free = Math.max(0, memory.totalGB - memory.usedGB);
+  return need + spare > free ? {need, spare, free} : null;
+}
+function showMemoryCheck(info, unloadErrors) {
+  const short = memoryShortfall(info.memory), canUnload = info.servers.some((server) => server.canUnload);
+  $('memoryOthers').replaceChildren(...info.servers.flatMap((server) => server.models.map((item) => {
+    const row = document.createElement('li');
+    row.textContent = `${server.app} has ${item.name} loaded${item.sizeGB ? ` (${gb(item.sizeGB)})` : ''}.`;
+    return row;
+  })));
+  $('memoryNeed').textContent = short
+    ? `Qwen4 needs about ${gb(short.need)} with these settings, and the memory guard keeps ${gb(short.spare)} spare. ${gb(short.free)} is free now.`
+    : info.servers.length ? 'These models share memory with Qwen4 and can make the memory guard stop it under load.' : '';
+  $('memoryAdvice').textContent = unloadErrors?.length ? `Could not unload: ${unloadErrors.join('; ')}. ` : '';
+  if (!canUnload && short) $('memoryAdvice').textContent += 'Please release memory to start: quit other models or apps, or move more expert layers to the CPU.';
+  else if (!canUnload && info.servers.length) $('memoryAdvice').textContent += 'Unload these models in their own app to release the memory.';
+  $('memoryUnload').hidden = !canUnload;
+  return Boolean(short || info.servers.length);
+}
+function confirmMemory() {
+  return new Promise(async (resolve) => {
+    let info;
+    try { info = await memoryInfo(); } catch { resolve(true); return; }  // the check must never block a load
+    if (!showMemoryCheck(info)) { resolve(true); return; }
+    const dialog = $('memoryDialog');
+    const finish = (answer) => { dialog.onclose = null; if (dialog.open) dialog.close(); resolve(answer); };
+    dialog.onclose = () => finish(false);
+    $('memoryLoadAnyway').onclick = () => finish(true);
+    $('memoryUnload').onclick = async () => {
+      $('memoryUnload').disabled = true;
+      $('memoryUnload').textContent = 'Unloading…';
+      try {
+        const result = await post('/api/other-models', {action: 'unload'});
+        if (!showMemoryCheck(result, result.errors)) { finish(true); return; }
+      } catch (error) {
+        $('memoryAdvice').textContent = error.message;
+      } finally {
+        $('memoryUnload').disabled = false;
+        $('memoryUnload').textContent = 'Unload other models & load';
+      }
+    };
+    dialog.showModal();
+  });
+}
+
 $('startButton').onclick = async () => {
   if (state.server.running && !confirm('Reload the shared model and disconnect active clients?')) return;
   clearTimeout(saveTimer);
   actionPending = true;
   render();
+  if (!await confirmMemory()) {
+    actionPending = false;
+    render();
+    return;
+  }
   try {
     await post('/api/start', draft);
   } catch (error) {
