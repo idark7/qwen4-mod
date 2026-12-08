@@ -862,6 +862,17 @@ def start_command(state, extra=()):
     return command + list(extra)
 
 
+def remember_models(state, value):
+    """Save a --models folder given after setup, so this start and later ones use it."""
+    folder = pathlib.Path(value).expanduser().resolve()
+    if not folder.is_dir():
+        raise InstallError(f'{folder} is not a folder.')
+    state['models'] = None if folder == DEFAULT_MODELS else str(folder)
+    save_state(state)
+    say(f'Models folder: {folder}')
+    return state
+
+
 def start(state, extra):
     port = next((extra[i + 1] for i, item in enumerate(extra[:-1]) if item == '--port'), None)
     address = f'http://127.0.0.1:{port}/' if port else DASHBOARD
@@ -1073,6 +1084,12 @@ def main(argv=None):
         if args.no_start:
             say('QwenUp is already installed. Run with --reconfigure to change the setup.')
             return 0
+        if args.models:
+            try:
+                state = remember_models(state, args.models)
+            except InstallError as error:
+                say(red(str(error)))
+                return 1
         start(state, extra)
     say(bold('Welcome to QwenUp'))
     say('This sets up everything to run Qwen4 on this computer. It takes a few minutes.')

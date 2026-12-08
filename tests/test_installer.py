@@ -150,6 +150,22 @@ class StartTest(unittest.TestCase):
                                        '--llama-server', '/opt/llama-server', '--port', '9000'])
         self.assertEqual(INSTALLER['start_command']({})[2:], [])
 
+    def test_models_folder_given_after_setup_is_saved(self):
+        module = INSTALLER['remember_models'].__globals__  # run_path hands back a copy; patch the real globals
+        saved, real_save, real_say = [], module['save_state'], module['say']
+        module['save_state'], module['say'] = saved.append, lambda *args: None
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                folder = str(pathlib.Path(tmp).resolve())
+                state = INSTALLER['remember_models']({'backend': 'metal'}, tmp)
+                self.assertEqual(state['models'], folder)
+                self.assertEqual(saved, [state])
+                self.assertEqual(INSTALLER['start_command'](state)[2:4], ['--models', folder])
+                with self.assertRaises(INSTALLER['InstallError']):
+                    INSTALLER['remember_models']({}, str(pathlib.Path(tmp) / 'missing'))
+        finally:
+            module['save_state'], module['say'] = real_save, real_say
+
 
 if __name__ == '__main__':
     unittest.main()
